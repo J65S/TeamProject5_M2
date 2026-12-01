@@ -27,7 +27,7 @@ Dependencies are not automatically completed because a plan allocated time to th
 
 **Relative demo:** opt in using `--relative-dates` in the CLI or the browser's Text-file interview week source. Each task's Demo offset days is added to the run's explicit as-of date (or local today). This is a simulation, not an extension of a real deadline. Missing offsets are reported as invalid records rather than guessed. The original fixed date is retained as `fixed_due_date`.
 
-**Small example week:** the browser’s original six-task example is still a separate relative fixture, now also carrying descriptions, first steps and explicit 23:59 Eastern cutoffs. Its durations and task IDs are unchanged for existing engineering checks.
+**December demo assignments:** `demo_assignments/december.txt` supplies the dashboard default and CLI `--demo`. It has twelve fictional assignments with fixed deadlines from December 8–19, 2026. The original relative six-task example is available in the CLI with `--demo --relative-dates` and remains available to existing engineering checks.
 
 For repeatable interviews, use one source, calendar mode, as-of date and fixture version consistently, and record them in the session summary/transcript. Calendar demo time is 9:30 AM on that date. A fixed December assignment date does not imply that a real November calendar snapshot covers December; personal calendar suggestions remain bounded by imported coverage.
 

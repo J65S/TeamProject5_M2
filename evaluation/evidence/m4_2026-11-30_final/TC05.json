@@ -1,0 +1,331 @@
+{
+  "started_at": "2026-11-30T12:21:20.577998-05:00",
+  "elapsed_seconds": 26.822,
+  "exit_code": 0,
+  "outer_timeout": false,
+  "command": [
+    "/private/tmp/taskpilot-m4-final.K2OdMP/.venv/bin/python",
+    "/private/tmp/taskpilot-m4-final.K2OdMP/agent.py",
+    "--syllabi",
+    "/private/tmp/taskpilot-m4-final.K2OdMP/evaluation/fixtures/conflicting",
+    "--as-of",
+    "2026-10-27",
+    "--calendar",
+    "demo",
+    "--json",
+    "--request",
+    "I have 3 hours today, and multiple assignments are due soon. How should I prioritize?"
+  ],
+  "stdout": "{\n  \"as_of\": \"2026-10-27\",\n  \"assignment_snapshot\": {\n    \"today\": \"2026-10-27\",\n    \"assignments\": [\n      {\n        \"id\": \"d1c6672a1933\",\n        \"course\": \"Conflict Test\",\n        \"task\": \"Eight-hour assignment\",\n        \"due_date\": \"2026-10-28\",\n        \"estimated_hours\": 8.0,\n        \"estimated_minutes\": 480,\n        \"source_file\": \"tasks.txt\",\n        \"overdue\": false,\n        \"description\": \"\",\n        \"status\": \"not_started\",\n        \"due_time\": null,\n        \"timezone\": null,\n        \"due_at\": null,\n        \"can_split\": true,\n        \"dependencies\": [],\n        \"first_step\": \"\",\n        \"demo_offset_days\": null,\n        \"fixed_due_date\": \"2026-10-28\",\n        \"date_mode\": \"fixed\"\n      },\n      {\n        \"id\": \"42ceeb429747\",\n        \"course\": \"Conflict Test\",\n        \"task\": \"Three-hour assignment\",\n        \"due_date\": \"2026-10-28\",\n        \"estimated_hours\": 3.0,\n        \"estimated_minutes\": 180,\n        \"source_file\": \"tasks.txt\",\n        \"overdue\": false,\n        \"description\": \"\",\n        \"status\": \"not_started\",\n        \"due_time\": null,\n        \"timezone\": null,\n        \"due_at\": null,\n        \"can_split\": true,\n        \"dependencies\": [],\n        \"first_step\": \"\",\n        \"demo_offset_days\": null,\n        \"fixed_due_date\": \"2026-10-28\",\n        \"date_mode\": \"fixed\"\n      }\n    ],\n    \"warnings\": [],\n    \"total_estimated_minutes\": 660,\n    \"source_notes\": [],\n    \"date_mode\": \"fixed\",\n    \"assumption\": \"Completion and remaining effort come from the source records, not a submission system. Exact due times are used when provided; date-only records have an unknown cutoff. Relative dates are an explicit demo mode, never an automatic change to real deadlines.\"\n  },\n  \"date_mode\": \"fixed\",\n  \"answer\": \"You\\u2019ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Three-hour assignment.\\n\\nStudy schedule (America/New_York):\\n  Tue, Oct 27 2026 \\u00b7 10:30 AM\\u201311:20 AM | Three-hour assignment (50 minutes); due 2026-10-28\\n  11:20 AM\\u201311:30 AM | Break (10 minutes)\\n  Tue, Oct 27 2026 \\u00b7 11:30 AM\\u201311:45 AM | Three-hour assignment (15 minutes); due 2026-10-28\\n  Tue, Oct 27 2026 \\u00b7 05:15 PM\\u201306:05 PM | Three-hour assignment (50 minutes); due 2026-10-28\\n  06:05 PM\\u201306:15 PM | Break (10 minutes)\\n  Tue, Oct 27 2026 \\u00b7 06:15 PM\\u201306:45 PM | Three-hour assignment (30 minutes); due 2026-10-28\\n  Tue, Oct 27 2026 \\u00b7 08:15 PM\\u201308:30 PM | Three-hour assignment (15 minutes); due 2026-10-28\\nAvailable: 3 hours. Focus: 2 hours 40 minutes. Breaks: 20 minutes. Unallocated: 0 minutes.\\nStudy is split across calendar openings. The gaps between openings are outside your study budget.\\nEstimated assignment workload: 11 hours.\\nEstimated work remaining after this proposed session: 8 hours 20 minutes.\\nDeadline risk: Eight-hour assignment, Three-hour assignment \\u2014 the known free time cannot cover the estimated work before the listed deadline. Confirm date-only cutoff times.\",\n  \"chat_reply\": \"You\\u2019ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Three-hour assignment.\\n\\nAvailable: 3 hours. Focus: 2 hours 40 minutes. Breaks: 20 minutes. Unallocated: 0 minutes.\\nStudy is split across calendar openings. The gaps between openings are outside your study budget.\",\n  \"ai_guidance\": \"You\\u2019ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Three-hour assignment.\\n\\nAvailable: 3 hours. Focus: 2 hours 40 minutes. Breaks: 20 minutes. Unallocated: 0 minutes.\\nStudy is split across calendar openings. The gaps between openings are outside your study budget.\",\n  \"follow_up\": \"Does this start time work for you?\",\n  \"suggestions\": [],\n  \"acceptance_text\": \"\",\n  \"plan\": {\n    \"as_of\": \"2026-10-27\",\n    \"available_minutes\": 180,\n    \"scheduled_minutes\": 160,\n    \"unused_minutes\": 0,\n    \"blocks\": [\n      {\n        \"task_id\": \"42ceeb429747\",\n        \"task\": \"Three-hour assignment\",\n        \"course\": \"Conflict Test\",\n        \"due_date\": \"2026-10-28\",\n        \"overdue\": false,\n        \"start_minute\": 0,\n        \"minutes\": 50,\n        \"start\": \"2026-10-27T10:30:00-04:00\",\n        \"end\": \"2026-10-27T11:20:00-04:00\",\n        \"due_at\": null,\n        \"timezone\": null,\n        \"first_step\": \"\"\n      },\n      {\n        \"task_id\": \"42ceeb429747\",\n        \"task\": \"Three-hour assignment\",\n        \"course\": \"Conflict Test\",\n        \"due_date\": \"2026-10-28\",\n        \"overdue\": false,\n        \"start_minute\": 60,\n        \"minutes\": 15,\n        \"start\": \"2026-10-27T11:30:00-04:00\",\n        \"end\": \"2026-10-27T11:45:00-04:00\",\n        \"due_at\": null,\n        \"timezone\": null,\n        \"first_step\": \"\"\n      },\n      {\n        \"task_id\": \"42ceeb429747\",\n        \"task\": \"Three-hour assignment\",\n        \"course\": \"Conflict Test\",\n        \"due_date\": \"2026-10-28\",\n        \"overdue\": false,\n        \"start_minute\": 75,\n        \"minutes\": 50,\n        \"start\": \"2026-10-27T17:15:00-04:00\",\n        \"end\": \"2026-10-27T18:05:00-04:00\",\n        \"due_at\": null,\n        \"timezone\": null,\n        \"first_step\": \"\"\n      },\n      {\n        \"task_id\": \"42ceeb429747\",\n        \"task\": \"Three-hour assignment\",\n        \"course\": \"Conflict Test\",\n        \"due_date\": \"2026-10-28\",\n        \"overdue\": false,\n        \"start_minute\": 135,\n        \"minutes\": 30,\n        \"start\": \"2026-10-27T18:15:00-04:00\",\n        \"end\": \"2026-10-27T18:45:00-04:00\",\n        \"due_at\": null,\n        \"timezone\": null,\n        \"first_step\": \"\"\n      },\n      {\n        \"task_id\": \"42ceeb429747\",\n        \"task\": \"Three-hour assignment\",\n        \"course\": \"Conflict Test\",\n        \"due_date\": \"2026-10-28\",\n        \"overdue\": false,\n        \"start_minute\": 165,\n        \"minutes\": 15,\n        \"start\": \"2026-10-27T20:15:00-04:00\",\n        \"end\": \"2026-10-27T20:30:00-04:00\",\n        \"due_at\": null,\n        \"timezone\": null,\n        \"first_step\": \"\"\n      }\n    ],\n    \"unfinished\": [\n      {\n        \"task_id\": \"d1c6672a1933\",\n        \"task\": \"Eight-hour assignment\",\n        \"remaining_minutes\": 480\n      },\n      {\n        \"task_id\": \"42ceeb429747\",\n        \"task\": \"Three-hour assignment\",\n        \"remaining_minutes\": 20\n      }\n    ],\n    \"warnings\": [],\n    \"assumption\": \"Completion and remaining effort come from the source records, not a submission system. Exact due times are used when provided; date-only records have an unknown cutoff. Relative dates are an explicit demo mode, never an automatic change to real deadlines.\",\n    \"blocked\": [],\n    \"breaks\": [\n      {\n        \"start\": \"2026-10-27T11:20:00-04:00\",\n        \"end\": \"2026-10-27T11:30:00-04:00\",\n        \"minutes\": 10\n      },\n      {\n        \"start\": \"2026-10-27T18:05:00-04:00\",\n        \"end\": \"2026-10-27T18:15:00-04:00\",\n        \"minutes\": 10\n      }\n    ],\n    \"elapsed_minutes\": 180,\n    \"break_minutes\": 20,\n    \"session_limit_start\": \"2026-10-27T10:30:00-04:00\",\n    \"session_limit_end\": \"2026-10-27T11:45:00-04:00\",\n    \"shorter_window\": false,\n    \"split_confirmed\": true,\n    \"calendar_span_minutes\": 600\n  },\n  \"text\": \"Here\\u2019s a possible way to use your 3 hours (2026-10-27).\\n  0\\u201350 min: Three-hour assignment (Conflict Test)\\n    Listed deadline: 2026-10-28.\\n    This is a start; about 20 minutes would still be needed afterward.\\n  60\\u201375 min: Three-hour assignment (Conflict Test)\\n    Listed deadline: 2026-10-28.\\n    This is a start; about 20 minutes would still be needed afterward.\\n  75\\u2013125 min: Three-hour assignment (Conflict Test)\\n    Listed deadline: 2026-10-28.\\n    This is a start; about 20 minutes would still be needed afterward.\\n  135\\u2013165 min: Three-hour assignment (Conflict Test)\\n    Listed deadline: 2026-10-28.\\n    This is a start; about 20 minutes would still be needed afterward.\\n  165\\u2013180 min: Three-hour assignment (Conflict Test)\\n    Listed deadline: 2026-10-28.\\n    This is a start; about 20 minutes would still be needed afterward.\\nOther assignments are still on your list. We can take them one session at a time.\\nTiming note: confirm source deadlines; date-only records do not specify a cutoff time.\\n\\nCalendar blocks:\\n2026-10-27T10:30:00-04:00 to 2026-10-27T11:20:00-04:00: Three-hour assignment\\n2026-10-27T11:30:00-04:00 to 2026-10-27T11:45:00-04:00: Three-hour assignment\\n2026-10-27T17:15:00-04:00 to 2026-10-27T18:05:00-04:00: Three-hour assignment\\n2026-10-27T18:15:00-04:00 to 2026-10-27T18:45:00-04:00: Three-hour assignment\\n2026-10-27T20:15:00-04:00 to 2026-10-27T20:30:00-04:00: Three-hour assignment\",\n  \"calendar\": {\n    \"mode\": \"demo\",\n    \"synced_at\": \"2026-10-27T09:30:00-04:00\",\n    \"timezone\": \"America/New_York\",\n    \"simulated_now\": \"2026-10-27T09:30:00-04:00\",\n    \"windows\": [\n      {\n        \"start\": \"2026-10-27T10:30:00-04:00\",\n        \"end\": \"2026-10-27T11:45:00-04:00\"\n      },\n      {\n        \"start\": \"2026-10-27T17:15:00-04:00\",\n        \"end\": \"2026-10-27T18:45:00-04:00\"\n      },\n      {\n        \"start\": \"2026-10-27T20:15:00-04:00\",\n        \"end\": \"2026-10-27T22:00:00-04:00\"\n      }\n    ],\n    \"explanation\": \"You\\u2019re currently busy with Morning class. I leave 15 minutes around events and keep study time between 08:00 and 22:00.\",\n    \"planning_start\": \"2026-10-27T09:30:00-04:00\",\n    \"canceled_events\": []\n  },\n  \"kind\": \"plan\",\n  \"minutes\": 180,\n  \"context\": {\n    \"action\": \"plan\",\n    \"minutes\": 180,\n    \"after_last_event\": false,\n    \"not_before\": null,\n    \"not_after\": null,\n    \"day\": \"2026-10-27\",\n    \"task_ids\": [],\n    \"restrict_tasks\": false,\n    \"summary\": \"Prioritize assignments within 3 available hours today\",\n    \"request_kind\": \"plan\",\n    \"clarification_reason\": \"\",\n    \"max_windows\": null,\n    \"budget_supplied\": true,\n    \"timing_requested\": false,\n    \"shift_from\": null,\n    \"shift_target\": null,\n    \"cancellation\": false,\n    \"canceled_events\": [],\n    \"awaiting\": null,\n    \"completed_task_ids\": [],\n    \"focus_task_id\": \"42ceeb429747\",\n    \"_grounded\": true,\n    \"scheduled_start\": \"2026-10-27T10:30:00-04:00\",\n    \"confirmation\": {\n      \"text\": \"Sounds good. Use it to get started on Three-hour assignment.\",\n      \"expires\": 1796059907.3926022,\n      \"binding\": \"7b42d9a01363bf7d739e3f8e1cab4623ac8494ab92931caf81b328b1167454e2\",\n      \"model\": \"gpt-oss\",\n      \"signature\": \"b7bbde8b2d4b8240516cbf213977893bbd7c4a53847b4e087dc55e72a595be4a\"\n    }\n  },\n  \"answer_facts\": {\n    \"total_work_minutes\": 660,\n    \"total_work\": \"11 hours\",\n    \"focus_minutes\": 160,\n    \"remaining_work_minutes\": 500,\n    \"remaining_work\": \"8 hours 20 minutes\",\n    \"inventory\": [\n      {\n        \"task\": \"Eight-hour assignment\",\n        \"course\": \"Conflict Test\",\n        \"due\": \"2026-10-28\",\n        \"estimated_minutes\": 480\n      },\n      {\n        \"task\": \"Three-hour assignment\",\n        \"course\": \"Conflict Test\",\n        \"due\": \"2026-10-28\",\n        \"estimated_minutes\": 180\n      }\n    ],\n    \"required_answer_phrases\": [\n      \"11 hours\",\n      \"8 hours 20 minutes\",\n      \"2 hours 40 minutes\",\n      \"3 hours\",\n      \"at risk\"\n    ],\n    \"task_progress\": [\n      {\n        \"task\": \"Eight-hour assignment\",\n        \"before_minutes\": 480,\n        \"proposed_focus_minutes\": 0,\n        \"after_minutes\": 480,\n        \"after\": \"8 hours\"\n      },\n      {\n        \"task\": \"Three-hour assignment\",\n        \"before_minutes\": 180,\n        \"proposed_focus_minutes\": 160,\n        \"after_minutes\": 20,\n        \"after\": \"20 minutes\"\n      }\n    ],\n    \"next_opening\": null,\n    \"deadline_risks\": [\n      {\n        \"through\": \"2026-10-29T00:00:00-04:00\",\n        \"task_names\": [\n          \"Eight-hour assignment\",\n          \"Three-hour assignment\"\n        ],\n        \"work_minutes\": 660,\n        \"optimistic_free_minutes\": 540,\n        \"shortfall_at_least_minutes\": 120,\n        \"note\": \"Upper bound ignores breaks; date-only deadlines use end of listed date, not a verified cutoff.\"\n      }\n    ],\n    \"can_finish_all\": false,\n    \"session_elapsed_minutes\": 180,\n    \"session_break_minutes\": 20,\n    \"requested_elapsed_minutes\": 180\n  },\n  \"engine\": \"two_agent_ai\",\n  \"model\": \"gpt-oss\",\n  \"reasoning_effort\": \"medium\",\n  \"analyst_reasoning_effort\": \"low\",\n  \"evidence\": {\n    \"analyst_tool_outputs\": 1,\n    \"intent_correction\": false,\n    \"handoff\": true,\n    \"advisor_returned\": true,\n    \"facts_checked\": true,\n    \"critic_passed\": false,\n    \"critic_reviews\": 0,\n    \"answer_correction\": false,\n    \"reply_structure\": \"Natural AI response grounded in checked plan\"\n  },\n  \"warnings\": []\n}\n",
+  "stderr": "Checking your request and source data\u2026\nStill waiting for the AI reply (15 seconds)\u2026\n",
+  "result": {
+    "as_of": "2026-10-27",
+    "assignment_snapshot": {
+      "today": "2026-10-27",
+      "assignments": [
+        {
+          "id": "d1c6672a1933",
+          "course": "Conflict Test",
+          "task": "Eight-hour assignment",
+          "due_date": "2026-10-28",
+          "estimated_hours": 8.0,
+          "estimated_minutes": 480,
+          "source_file": "tasks.txt",
+          "overdue": false,
+          "description": "",
+          "status": "not_started",
+          "due_time": null,
+          "timezone": null,
+          "due_at": null,
+          "can_split": true,
+          "dependencies": [],
+          "first_step": "",
+          "demo_offset_days": null,
+          "fixed_due_date": "2026-10-28",
+          "date_mode": "fixed"
+        },
+        {
+          "id": "42ceeb429747",
+          "course": "Conflict Test",
+          "task": "Three-hour assignment",
+          "due_date": "2026-10-28",
+          "estimated_hours": 3.0,
+          "estimated_minutes": 180,
+          "source_file": "tasks.txt",
+          "overdue": false,
+          "description": "",
+          "status": "not_started",
+          "due_time": null,
+          "timezone": null,
+          "due_at": null,
+          "can_split": true,
+          "dependencies": [],
+          "first_step": "",
+          "demo_offset_days": null,
+          "fixed_due_date": "2026-10-28",
+          "date_mode": "fixed"
+        }
+      ],
+      "warnings": [],
+      "total_estimated_minutes": 660,
+      "source_notes": [],
+      "date_mode": "fixed",
+      "assumption": "Completion and remaining effort come from the source records, not a submission system. Exact due times are used when provided; date-only records have an unknown cutoff. Relative dates are an explicit demo mode, never an automatic change to real deadlines."
+    },
+    "date_mode": "fixed",
+    "answer": "You\u2019ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Three-hour assignment.\n\nStudy schedule (America/New_York):\n  Tue, Oct 27 2026 \u00b7 10:30 AM\u201311:20 AM | Three-hour assignment (50 minutes); due 2026-10-28\n  11:20 AM\u201311:30 AM | Break (10 minutes)\n  Tue, Oct 27 2026 \u00b7 11:30 AM\u201311:45 AM | Three-hour assignment (15 minutes); due 2026-10-28\n  Tue, Oct 27 2026 \u00b7 05:15 PM\u201306:05 PM | Three-hour assignment (50 minutes); due 2026-10-28\n  06:05 PM\u201306:15 PM | Break (10 minutes)\n  Tue, Oct 27 2026 \u00b7 06:15 PM\u201306:45 PM | Three-hour assignment (30 minutes); due 2026-10-28\n  Tue, Oct 27 2026 \u00b7 08:15 PM\u201308:30 PM | Three-hour assignment (15 minutes); due 2026-10-28\nAvailable: 3 hours. Focus: 2 hours 40 minutes. Breaks: 20 minutes. Unallocated: 0 minutes.\nStudy is split across calendar openings. The gaps between openings are outside your study budget.\nEstimated assignment workload: 11 hours.\nEstimated work remaining after this proposed session: 8 hours 20 minutes.\nDeadline risk: Eight-hour assignment, Three-hour assignment \u2014 the known free time cannot cover the estimated work before the listed deadline. Confirm date-only cutoff times.",
+    "chat_reply": "You\u2019ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Three-hour assignment.\n\nAvailable: 3 hours. Focus: 2 hours 40 minutes. Breaks: 20 minutes. Unallocated: 0 minutes.\nStudy is split across calendar openings. The gaps between openings are outside your study budget.",
+    "ai_guidance": "You\u2019ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Three-hour assignment.\n\nAvailable: 3 hours. Focus: 2 hours 40 minutes. Breaks: 20 minutes. Unallocated: 0 minutes.\nStudy is split across calendar openings. The gaps between openings are outside your study budget.",
+    "follow_up": "Does this start time work for you?",
+    "suggestions": [],
+    "acceptance_text": "",
+    "plan": {
+      "as_of": "2026-10-27",
+      "available_minutes": 180,
+      "scheduled_minutes": 160,
+      "unused_minutes": 0,
+      "blocks": [
+        {
+          "task_id": "42ceeb429747",
+          "task": "Three-hour assignment",
+          "course": "Conflict Test",
+          "due_date": "2026-10-28",
+          "overdue": false,
+          "start_minute": 0,
+          "minutes": 50,
+          "start": "2026-10-27T10:30:00-04:00",
+          "end": "2026-10-27T11:20:00-04:00",
+          "due_at": null,
+          "timezone": null,
+          "first_step": ""
+        },
+        {
+          "task_id": "42ceeb429747",
+          "task": "Three-hour assignment",
+          "course": "Conflict Test",
+          "due_date": "2026-10-28",
+          "overdue": false,
+          "start_minute": 60,
+          "minutes": 15,
+          "start": "2026-10-27T11:30:00-04:00",
+          "end": "2026-10-27T11:45:00-04:00",
+          "due_at": null,
+          "timezone": null,
+          "first_step": ""
+        },
+        {
+          "task_id": "42ceeb429747",
+          "task": "Three-hour assignment",
+          "course": "Conflict Test",
+          "due_date": "2026-10-28",
+          "overdue": false,
+          "start_minute": 75,
+          "minutes": 50,
+          "start": "2026-10-27T17:15:00-04:00",
+          "end": "2026-10-27T18:05:00-04:00",
+          "due_at": null,
+          "timezone": null,
+          "first_step": ""
+        },
+        {
+          "task_id": "42ceeb429747",
+          "task": "Three-hour assignment",
+          "course": "Conflict Test",
+          "due_date": "2026-10-28",
+          "overdue": false,
+          "start_minute": 135,
+          "minutes": 30,
+          "start": "2026-10-27T18:15:00-04:00",
+          "end": "2026-10-27T18:45:00-04:00",
+          "due_at": null,
+          "timezone": null,
+          "first_step": ""
+        },
+        {
+          "task_id": "42ceeb429747",
+          "task": "Three-hour assignment",
+          "course": "Conflict Test",
+          "due_date": "2026-10-28",
+          "overdue": false,
+          "start_minute": 165,
+          "minutes": 15,
+          "start": "2026-10-27T20:15:00-04:00",
+          "end": "2026-10-27T20:30:00-04:00",
+          "due_at": null,
+          "timezone": null,
+          "first_step": ""
+        }
+      ],
+      "unfinished": [
+        {
+          "task_id": "d1c6672a1933",
+          "task": "Eight-hour assignment",
+          "remaining_minutes": 480
+        },
+        {
+          "task_id": "42ceeb429747",
+          "task": "Three-hour assignment",
+          "remaining_minutes": 20
+        }
+      ],
+      "warnings": [],
+      "assumption": "Completion and remaining effort come from the source records, not a submission system. Exact due times are used when provided; date-only records have an unknown cutoff. Relative dates are an explicit demo mode, never an automatic change to real deadlines.",
+      "blocked": [],
+      "breaks": [
+        {
+          "start": "2026-10-27T11:20:00-04:00",
+          "end": "2026-10-27T11:30:00-04:00",
+          "minutes": 10
+        },
+        {
+          "start": "2026-10-27T18:05:00-04:00",
+          "end": "2026-10-27T18:15:00-04:00",
+          "minutes": 10
+        }
+      ],
+      "elapsed_minutes": 180,
+      "break_minutes": 20,
+      "session_limit_start": "2026-10-27T10:30:00-04:00",
+      "session_limit_end": "2026-10-27T11:45:00-04:00",
+      "shorter_window": false,
+      "split_confirmed": true,
+      "calendar_span_minutes": 600
+    },
+    "text": "Here\u2019s a possible way to use your 3 hours (2026-10-27).\n  0\u201350 min: Three-hour assignment (Conflict Test)\n    Listed deadline: 2026-10-28.\n    This is a start; about 20 minutes would still be needed afterward.\n  60\u201375 min: Three-hour assignment (Conflict Test)\n    Listed deadline: 2026-10-28.\n    This is a start; about 20 minutes would still be needed afterward.\n  75\u2013125 min: Three-hour assignment (Conflict Test)\n    Listed deadline: 2026-10-28.\n    This is a start; about 20 minutes would still be needed afterward.\n  135\u2013165 min: Three-hour assignment (Conflict Test)\n    Listed deadline: 2026-10-28.\n    This is a start; about 20 minutes would still be needed afterward.\n  165\u2013180 min: Three-hour assignment (Conflict Test)\n    Listed deadline: 2026-10-28.\n    This is a start; about 20 minutes would still be needed afterward.\nOther assignments are still on your list. We can take them one session at a time.\nTiming note: confirm source deadlines; date-only records do not specify a cutoff time.\n\nCalendar blocks:\n2026-10-27T10:30:00-04:00 to 2026-10-27T11:20:00-04:00: Three-hour assignment\n2026-10-27T11:30:00-04:00 to 2026-10-27T11:45:00-04:00: Three-hour assignment\n2026-10-27T17:15:00-04:00 to 2026-10-27T18:05:00-04:00: Three-hour assignment\n2026-10-27T18:15:00-04:00 to 2026-10-27T18:45:00-04:00: Three-hour assignment\n2026-10-27T20:15:00-04:00 to 2026-10-27T20:30:00-04:00: Three-hour assignment",
+    "calendar": {
+      "mode": "demo",
+      "synced_at": "2026-10-27T09:30:00-04:00",
+      "timezone": "America/New_York",
+      "simulated_now": "2026-10-27T09:30:00-04:00",
+      "windows": [
+        {
+          "start": "2026-10-27T10:30:00-04:00",
+          "end": "2026-10-27T11:45:00-04:00"
+        },
+        {
+          "start": "2026-10-27T17:15:00-04:00",
+          "end": "2026-10-27T18:45:00-04:00"
+        },
+        {
+          "start": "2026-10-27T20:15:00-04:00",
+          "end": "2026-10-27T22:00:00-04:00"
+        }
+      ],
+      "explanation": "You\u2019re currently busy with Morning class. I leave 15 minutes around events and keep study time between 08:00 and 22:00.",
+      "planning_start": "2026-10-27T09:30:00-04:00",
+      "canceled_events": []
+    },
+    "kind": "plan",
+    "minutes": 180,
+    "context": {
+      "action": "plan",
+      "minutes": 180,
+      "after_last_event": false,
+      "not_before": null,
+      "not_after": null,
+      "day": "2026-10-27",
+      "task_ids": [],
+      "restrict_tasks": false,
+      "summary": "Prioritize assignments within 3 available hours today",
+      "request_kind": "plan",
+      "clarification_reason": "",
+      "max_windows": null,
+      "budget_supplied": true,
+      "timing_requested": false,
+      "shift_from": null,
+      "shift_target": null,
+      "cancellation": false,
+      "canceled_events": [],
+      "awaiting": null,
+      "completed_task_ids": [],
+      "focus_task_id": "42ceeb429747",
+      "_grounded": true,
+      "scheduled_start": "2026-10-27T10:30:00-04:00",
+      "confirmation": {
+        "text": "Sounds good. Use it to get started on Three-hour assignment.",
+        "expires": 1796059907.3926022,
+        "binding": "7b42d9a01363bf7d739e3f8e1cab4623ac8494ab92931caf81b328b1167454e2",
+        "model": "gpt-oss",
+        "signature": "b7bbde8b2d4b8240516cbf213977893bbd7c4a53847b4e087dc55e72a595be4a"
+      }
+    },
+    "answer_facts": {
+      "total_work_minutes": 660,
+      "total_work": "11 hours",
+      "focus_minutes": 160,
+      "remaining_work_minutes": 500,
+      "remaining_work": "8 hours 20 minutes",
+      "inventory": [
+        {
+          "task": "Eight-hour assignment",
+          "course": "Conflict Test",
+          "due": "2026-10-28",
+          "estimated_minutes": 480
+        },
+        {
+          "task": "Three-hour assignment",
+          "course": "Conflict Test",
+          "due": "2026-10-28",
+          "estimated_minutes": 180
+        }
+      ],
+      "required_answer_phrases": [
+        "11 hours",
+        "8 hours 20 minutes",
+        "2 hours 40 minutes",
+        "3 hours",
+        "at risk"
+      ],
+      "task_progress": [
+        {
+          "task": "Eight-hour assignment",
+          "before_minutes": 480,
+          "proposed_focus_minutes": 0,
+          "after_minutes": 480,
+          "after": "8 hours"
+        },
+        {
+          "task": "Three-hour assignment",
+          "before_minutes": 180,
+          "proposed_focus_minutes": 160,
+          "after_minutes": 20,
+          "after": "20 minutes"
+        }
+      ],
+      "next_opening": null,
+      "deadline_risks": [
+        {
+          "through": "2026-10-29T00:00:00-04:00",
+          "task_names": [
+            "Eight-hour assignment",
+            "Three-hour assignment"
+          ],
+          "work_minutes": 660,
+          "optimistic_free_minutes": 540,
+          "shortfall_at_least_minutes": 120,
+          "note": "Upper bound ignores breaks; date-only deadlines use end of listed date, not a verified cutoff."
+        }
+      ],
+      "can_finish_all": false,
+      "session_elapsed_minutes": 180,
+      "session_break_minutes": 20,
+      "requested_elapsed_minutes": 180
+    },
+    "engine": "two_agent_ai",
+    "model": "gpt-oss",
+    "reasoning_effort": "medium",
+    "analyst_reasoning_effort": "low",
+    "evidence": {
+      "analyst_tool_outputs": 1,
+      "intent_correction": false,
+      "handoff": true,
+      "advisor_returned": true,
+      "facts_checked": true,
+      "critic_passed": false,
+      "critic_reviews": 0,
+      "answer_correction": false,
+      "reply_structure": "Natural AI response grounded in checked plan"
+    },
+    "warnings": []
+  }
+}

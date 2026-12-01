@@ -58,7 +58,7 @@ class CheckedReplyTests(TestCase):
         self.assertIn('Study schedule (America/New_York)',text)
         self.assertIn('Tue, Nov 17 2026 · 10:30 AM',text)
         self.assertTrue(verified['plan']['blocks'])
-        self.assertEqual(verified['plan']['unused_minutes'],105)
+        self.assertEqual(verified['plan']['unused_minutes'], 0)
 
     def test_unknown_task_reference_is_rejected(self):
         intent,verified,_=self.planned('I have three hours. Plan my work.')

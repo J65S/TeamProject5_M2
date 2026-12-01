@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from taskpilot.web_app import Handler
 
@@ -114,17 +115,74 @@ class WebAPITests(unittest.TestCase):
         self.assertTrue(result['suggestions'])
         self.assertEqual(self.request('/api/offline-chat', {'message':'one hour','calendar_mode':'demo','preferences':{'buffer':-1}})[0],400)
 
+    def test_default_demo_loads_the_fixed_december_backlog(self):
+        status, body, _ = self.request('/api/workspace')
+        self.assertEqual(status, 200)
+        assignments = json.loads(body)['data']['assignments']
+        self.assertEqual(len(assignments), 12)
+        self.assertTrue(all('2026-12-08' <= task['due_date'] <= '2026-12-19' for task in assignments))
+
+        status, body, _ = self.request('/api/offline-chat', {
+            'message': 'I have two hours today', 'calendar_mode': 'demo', 'as_of': '2026-12-07',
+        })
+        self.assertEqual(status, 200)
+        result = json.loads(body)
+        self.assertEqual([t['id'] for t in result['assignment_snapshot']['assignments']],
+                         [t['id'] for t in assignments])
+        self.assertEqual(result['plan']['blocks'][0]['task'], 'Reading response')
+
     def test_private_calendar_not_served(self):
         self.assertEqual(self.request('/.local/calendar.json')[0],404)
 
     def test_frontend_and_headers(self):
-        for path in ('/', '/app.js', '/styles.css', '/favicon.svg'):
+        for path in ('/', '/app.js', '/dashboard.js', '/styles.css', '/favicon.svg'):
             with self.subTest(path=path):
                 status, body, headers = self.request(path)
                 self.assertEqual(status, 200)
                 self.assertTrue(body)
                 self.assertIn(b'X-Content-Type-Options: nosniff', headers)
                 self.assertIn(b"frame-ancestors 'none'", headers)
+
+    def test_calendar_display_is_read_only_and_uses_requested_source(self):
+        status,body,_=self.request('/api/calendar?mode=demo&as_of=2026-11-17')
+        data=json.loads(body)
+        self.assertEqual(status,200)
+        self.assertEqual(data['mode'],'demo')
+        self.assertFalse(data['stale'])
+        self.assertEqual(data['events'][0]['title'],'Morning class')
+        for path in ('/api/calendar?mode=unknown','/api/calendar?as_of=not-a-date'):
+            self.assertEqual(self.request(path)[0],400)
+
+    def test_stale_personal_calendar_is_labeled_and_hides_old_events(self):
+        snapshot=dict(mode='personal',timezone='America/New_York',synced_at='2000-01-01T00:00:00-05:00',coverage_end='2000-01-08T00:00:00-05:00',events=[{'title':'Old event'}])
+        with patch('taskpilot.web_app.calendar_snapshot',return_value=snapshot):
+            status,body,_=self.request('/api/calendar?mode=personal')
+        self.assertEqual(status,200)
+        self.assertTrue(json.loads(body)['stale'])
+        self.assertEqual(json.loads(body)['events'],[])
+
+    def test_calendar_refresh_error_is_clear_and_manual_plan_still_works(self):
+        with patch('taskpilot.calendar_sync.refresh_calendar',side_effect=ValueError('Google access token expired.')):
+            status,body,_=self.request('/api/calendar/refresh',{})
+        self.assertEqual(status,400)
+        self.assertIn('expired',json.loads(body)['error'])
+        self.assertIn('Manual availability',json.loads(body)['error'])
+        status,body,_=self.request('/api/offline-chat',{'message':'I have one hour','calendar_mode':'manual'})
+        self.assertEqual(status,200)
+        result=json.loads(body)
+        self.assertEqual(result['calendar']['mode'],'manual')
+        self.assertIsNotNone(result['plan'])
+
+    def test_demo_never_uses_google_and_live_mode_does_not_return_demo_events(self):
+        with patch('taskpilot.calendar_sync.urlopen',side_effect=AssertionError('demo must be local')):
+            status,body,_=self.request('/api/calendar?mode=demo&as_of=2026-11-17')
+        self.assertEqual(status,200)
+        self.assertEqual(len(json.loads(body)['events']),15)
+        with patch('taskpilot.calendar_planner.CALENDAR_FILE',self.folder/'missing.json'):
+            status,body,_=self.request('/api/calendar?mode=personal')
+        self.assertEqual(status,200)
+        self.assertIn('error',json.loads(body))
+        self.assertNotIn('events',json.loads(body))
 
 
 if __name__ == '__main__':

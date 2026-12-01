@@ -4,7 +4,6 @@ This script formats recorded judgments; it does not infer success from exit code
 import csv
 from datetime import datetime
 import hashlib
-from html import escape
 import json
 from pathlib import Path
 import sys

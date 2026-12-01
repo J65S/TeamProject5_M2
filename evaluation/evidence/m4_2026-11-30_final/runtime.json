@@ -1,0 +1,12 @@
+{
+  "python": "3.14.3",
+  "packages": {
+    "openai-agents": "0.22.0",
+    "openai": "3.60.0",
+    "mcp": "2.3.0",
+    "pydantic": "2.14.4",
+    "httpx2": "2.17.0",
+    "python-dotenv": "1.2.3"
+  },
+  "setup": "Source-identical temporary checkout with fresh dependencies from requirements.txt and the macOS system CA bundle. TLS verification was enabled."
+}

@@ -98,7 +98,7 @@ class ScheduleRestorationTests(TestCase):
         self.assertIn('Tue, Nov 17 2026 · 10:30 AM',answer)
         self.assertIn('Reading response (45 minutes)',answer)
         self.assertIn('Break (10 minutes)',answer)
-        self.assertIn('1 hour 45 minutes',answer)
+        self.assertIn('Available: 3 hours. Focus: 2 hours 40 minutes. Breaks: 20 minutes. Unallocated: 0 minutes.', answer)
 
     def test_deadline_shortfall_is_flagged_and_never_scheduled_late(self):
         self.data['assignments']=self.data['assignments'][:1]
@@ -116,7 +116,7 @@ class ScheduleRestorationTests(TestCase):
         harness=test_web_app.WebAPITests();harness.setUp()
         snapshot=with_user_progress(self.data,['demo-1'])
         try:
-            with patch('taskpilot.web_app.run_ai_chat',AsyncMock(return_value=dict(answer='Updated schedule',context={'completed_task_ids':['demo-1']},assignment_snapshot=snapshot))):
+            with patch('taskpilot.chat_turn.run_ai_chat',AsyncMock(return_value=dict(answer='Updated schedule',context={'completed_task_ids':['demo-1']},assignment_snapshot=snapshot))):
                 status,body,_=harness.request('/api/chat',{'message':'I already finished that','source':'demo'})
             self.assertEqual(status,200)
             self.assertEqual(json.loads(body)['assignment_snapshot']['assignments'][0]['status'],'completed')

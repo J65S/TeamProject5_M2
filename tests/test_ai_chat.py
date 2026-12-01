@@ -66,7 +66,7 @@ class AIContractTests(unittest.TestCase):
             reply={'answer':'An actual model answer','minutes':60,'context':self.intent,'plan':None,'engine':'two_agent_ai'}
             mock=AsyncMock(return_value=reply)
             history=[{'role':'user','content':'I have an hour'}]
-            with patch('taskpilot.web_app.run_ai_chat',mock):
+            with patch('taskpilot.chat_turn.run_ai_chat',mock):
                 status,body,_=harness.request('/api/chat',{'message':'after my day','context':{'minutes':60},'history':history})
             self.assertEqual(status,200)
             self.assertEqual(json.loads(body)['engine'],'two_agent_ai')
@@ -75,10 +75,39 @@ class AIContractTests(unittest.TestCase):
         finally:
             harness.doCleanups()
 
+    def test_dashboard_reuses_shared_state_after_a_failed_turn(self):
+        harness = test_web_app.WebAPITests()
+        harness.setUp()
+        try:
+            original = {'day': '2026-12-07', 'minutes': 30}
+            state = {'context': original, 'active_plan_context': original, 'history': []}
+            engine = AsyncMock(side_effect=[
+                RuntimeError('provider failed'),
+                {'answer': 'Calendar conflict.', 'plan': None, 'context': {'minutes': 30}},
+            ])
+            with patch('taskpilot.chat_turn.run_ai_chat', engine):
+                status, body, _ = harness.request('/api/chat', {
+                    'message': 'Push it back 30 minutes', 'conversation': state,
+                })
+                self.assertEqual(status, 503)
+                state = json.loads(body)['conversation']
+                status, body, _ = harness.request('/api/chat', {
+                    'message': 'Try again', 'conversation': state,
+                })
+            self.assertEqual(status, 200)
+            reply = json.loads(body)
+            self.assertEqual(reply['chat_reply'], 'Calendar conflict.')
+            self.assertEqual(engine.call_args.args[0]['history'], [
+                {'role': 'user', 'content': 'Push it back 30 minutes'},
+            ])
+            self.assertEqual(reply['conversation']['active_plan_context'], original)
+        finally:
+            harness.doCleanups()
+
     def test_ai_failure_has_no_template_fallback(self):
         harness=test_web_app.WebAPITests(); harness.setUp()
         try:
-            with patch('taskpilot.web_app.run_ai_chat',AsyncMock(side_effect=RuntimeError('provider failed'))):
+            with patch('taskpilot.chat_turn.run_ai_chat',AsyncMock(side_effect=RuntimeError('provider failed'))):
                 status,body,_=harness.request('/api/chat',{'message':'I have an hour'})
             self.assertEqual(status,503)
             result=json.loads(body)

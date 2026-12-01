@@ -4,9 +4,11 @@ These are engineering checks, not a replacement score for the live evaluation.
 """
 from datetime import datetime
 from pathlib import Path
+import json
 import unittest
 
 from taskpilot.ai_chat import prepare_plan, validate_intent
+from taskpilot.checked_reply import plan_replies
 from taskpilot.calendar_planner import calendar_snapshot, preferences
 from taskpilot.grounding import ground_intent, answer_facts, check_answer_facts
 from taskpilot.workload import load_assignments
@@ -43,15 +45,61 @@ class EvaluationRegressions(unittest.TestCase):
         self.assertTrue(blocks[0]['start'].startswith('2026-10-27T10:30'))
         self.assertTrue(all(b['start'][:10] == '2026-10-27' for b in blocks))
         self.assertLessEqual(verified['plan']['elapsed_minutes'], 240)
-        self.assertTrue(verified['plan']['shorter_window'])
+        self.assertTrue(verified['plan']['split_confirmed'])
+
+    def checked_reply(self, intent, verified, active=None):
+        facts = answer_facts(intent, self.data, verified, self.calendar, preferences())
+        return plan_replies(intent, verified, facts, active or {})
+
+    def test_tc01_historical_overstatement_is_absent_from_checked_reply(self):
+        from evaluation.run_m3_suite import PROMPTS
+        original = ROOT / 'evaluation/evidence/m4_2026-11-17_run2/TC01.json'
+        old = json.loads(original.read_text())['result']
+        self.assertIn('65‑minute focused slot', old['answer'])
+        intent, verified = self.plan(PROMPTS['TC01'])
+        answer, chat = self.checked_reply(intent, verified)
+        first = verified['plan']['blocks'][0]
+        self.assertIn(f"({first['minutes']} minutes)", answer)
+        self.assertIn(f"You’ve got {first['minutes']} minutes", chat)
+        self.assertNotIn('65‑minute focused slot', answer)
+        verified['plan']['blocks'][0]['end'] = first['start']
+        with self.assertRaisesRegex(ValueError, 'timestamps'):
+            self.checked_reply(intent, verified)
+
+    def test_tc03_zero_time_reply_contains_only_availability_and_rescheduling(self):
+        from evaluation.run_m3_suite import PROMPTS
+        original = ROOT / 'evaluation/evidence/m4_2026-11-17_run2/TC03.json'
+        old = json.loads(original.read_text())['result']
+        self.assertIn('reviewing', old['answer'])
+        intent, verified = self.plan(PROMPTS['TC03'])
+        self.assertEqual(verified['plan']['blocks'], [])
+        self.assertEqual(verified['plan']['breaks'], [])
+        answer, chat = self.checked_reply(intent, verified)
+        expected = 'You have no study time available, so I haven’t scheduled any work. Tell me a different availability window if you’d like to reschedule.'
+        self.assertEqual(answer, expected)
+        self.assertEqual(chat, expected)
+
+    def test_tc08_reducing_then_increasing_replaces_the_active_allocation(self):
+        from evaluation.run_m3_suite import PROMPTS
+        original = ROOT / 'evaluation/evidence/m4_2026-11-17_run2/TC08.json'
+        self.assertIn('Suggested additional block', json.loads(original.read_text())['result']['answer'])
+        active = {}
+        for message, budget in [(PROMPTS['TC01'], 240), (PROMPTS['TC08'], 120), ('I now have 3 hours today', 180)]:
+            intent, verified = self.plan(message, context=active, active_plan_context=active)
+            plan = verified['plan']
+            answer, chat = self.checked_reply(intent, verified, active)
+            self.assertEqual(intent['minutes'], budget)
+            self.assertEqual(plan['scheduled_minutes'] + plan['break_minutes'] + plan['unused_minutes'], budget)
+            self.assertNotIn('additional block', answer)
+            self.assertNotIn('preparation plus', chat)
+            active = {**intent, 'scheduled_start': plan['blocks'][0]['start']}
 
     def test_tc02_breaks_fit_inside_one_hour(self):
         _, verified = self.plan('I only have 1 hour available today.')
         plan = verified['plan']
-        start, end = (datetime.fromisoformat(b[k]) for b,k in [(plan['blocks'][0],'start'),(plan['blocks'][-1],'end')])
-        self.assertLessEqual((end-start).total_seconds()/60, 60)
+        self.assertEqual(plan['elapsed_minutes'], 60)
         self.assertEqual(plan['elapsed_minutes'], plan['scheduled_minutes'] + plan['break_minutes'])
-        self.assertEqual(plan['scheduled_minutes'], 50)
+        self.assertEqual(plan['scheduled_minutes'], 60)
 
     def test_tc04_missing_availability_reaches_ai_clarification(self):
         intent, verified = self.plan('Help me plan my assignments.')
@@ -71,8 +119,10 @@ class EvaluationRegressions(unittest.TestCase):
         self.assertFalse(intent['restrict_tasks'])
         self.assertEqual(verified['plan']['blocks'][0]['task'], 'Three-hour assignment')
         risks = answer_facts(intent,self.data,verified,self.calendar,preferences())['deadline_risks']
-        self.assertEqual(risks[0]['optimistic_free_minutes'],630)
-        self.assertEqual(risks[0]['shortfall_at_least_minutes'],30)
+        # The local demo now includes a buffered 12:30–13:30 advising
+        # appointment tomorrow, removing 90 minutes from the old fixture.
+        self.assertEqual(risks[0]['optimistic_free_minutes'],540)
+        self.assertEqual(risks[0]['shortfall_at_least_minutes'],120)
 
     def test_tc07_inventory_includes_added_poster_with_due_date(self):
         self.data = load_assignments(ROOT/'evaluation/fixtures/retrieval', '2026-10-27')
@@ -99,11 +149,11 @@ class EvaluationRegressions(unittest.TestCase):
         intent, verified = self.plan('I have 1 hour today. Can I finish all my upcoming assignments?')
         facts = answer_facts(intent, self.data, verified)
         self.assertEqual(facts['total_work_minutes'], 3780)
-        self.assertEqual(facts['remaining_work_minutes'], 3730)
+        self.assertEqual(facts['remaining_work_minutes'], 3720)
         self.assertFalse(facts['can_finish_all'])
         with self.assertRaises(ValueError):
             check_answer_facts('You have many more hours left.', intent, facts)
-        check_answer_facts('No, you have 63 hours of estimated work. This session has 50 minutes of focus, leaving 62 hours 10 minutes of work and 10 minutes unused in your available hour.', intent, facts)
+        check_answer_facts('No, you have 63 hours of estimated work. This session has 60 minutes of focus, leaving 62 hours of work.', intent, facts)
 
     def test_explicit_scope_keeps_global_backlog(self):
         task = next(t for t in self.data['assignments'] if t.get('status') != 'completed')
