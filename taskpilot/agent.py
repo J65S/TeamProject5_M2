@@ -11,11 +11,12 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     __package__ = 'taskpilot'
 
-from .ai_chat import run_ai_chat, AIRequestError
-from .flow import confirmation_reply
+from .ai_chat import AIRequestError
+from .chat_turn import conversation_state, handle_chat_turn
+from .checked_reply import schedule_lines
 from .conversation import example_week
-from .paths import SYLLABI_FOLDER
-from .workload import load_assignments, make_plan, parse_minutes, render_plan
+from .paths import DEMO_ASSIGNMENTS_FOLDER, SYLLABI_FOLDER
+from .workload import format_duration, load_assignments, make_plan, parse_minutes, render_plan
 
 
 def arguments():
@@ -23,11 +24,11 @@ def arguments():
     parser.add_argument('--request', help='Ask one question and exit (omit for interactive chat)')
     parser.add_argument('--minutes', type=int, help='Explicit available minutes')
     parser.add_argument('--as-of', help='ISO date for repeatable demos')
-    parser.add_argument('--syllabi', type=Path, default=SYLLABI_FOLDER)
+    parser.add_argument('--syllabi', type=Path, help='Use assignments from this syllabus folder')
     parser.add_argument('--completed', action='append', default=[], metavar='TASK_ID')
     parser.add_argument('--relative-dates', action='store_true')
-    parser.add_argument('--demo', action='store_true', help='Use the small fictional example week')
-    parser.add_argument('--calendar', choices=('demo', 'personal'), default='demo', help='Calendar source; demo is fictional')
+    parser.add_argument('--demo', action='store_true', help='Use the fictional December assignments (combine with --relative-dates for the original example week)')
+    parser.add_argument('--calendar', choices=('demo', 'personal', 'manual'), default='demo', help='Calendar source; demo is fictional, manual does not check Google conflicts')
     parser.add_argument('--details', action='store_true', help='Show verified blocks, full remaining work, and agent evidence')
     parser.add_argument('--offline', action='store_true', help='Explicit deterministic planning without AI')
     parser.add_argument('--json', action='store_true', help='Output structured result; use --request or --minutes')
@@ -35,7 +36,15 @@ def arguments():
 
 
 def source_data(args):
-    data = example_week(args.as_of) if args.demo else load_assignments(args.syllabi, args.as_of, relative_dates=args.relative_dates)
+    if args.demo and args.relative_dates:
+        data = example_week(args.as_of)
+    else:
+        folder = args.syllabi
+        if args.demo or folder is None and not args.relative_dates:
+            folder = DEMO_ASSIGNMENTS_FOLDER
+        elif folder is None:
+            folder = SYLLABI_FOLDER
+        data = load_assignments(folder, args.as_of, relative_dates=args.relative_dates)
     if 'error' in data:
         raise ValueError(data['error'])
     make_plan(data, 0, args.completed)  # Validate completion IDs without allocating work.
@@ -48,14 +57,20 @@ def source_data(args):
 
 async def run_coaching(request, data, plan, folder):
     """Compatibility entry for the old coaching API; no separate legacy worker."""
-    result = await run_ai_chat(dict(message=request or 'Help me use this study time.', data=data,
-        calendar_mode=data.get('calendar_context', {}).get('mode', 'demo'), preferences={},
-        context={'minutes':plan['available_minutes'],'task_ids':[b['task_id'] for b in plan['blocks']],'restrict_tasks':True}, explicit_minutes=plan['available_minutes'], history=[]))
+    budget = plan['available_minutes']
+    conversation = conversation_state({'context': {
+        'minutes': budget, 'task_ids': [block['task_id'] for block in plan['blocks']], 'restrict_tasks': True,
+    }})
+    mode = data.get('calendar_context', {}).get('mode', 'demo')
+    result = await handle_chat_turn(request or 'Help me use this study time.', data, mode, None,
+                                    conversation, explicit_minutes=budget)
     return result['answer']
 
 
 def show_reply(result, details=False):
-    print('\nTaskPilot: ' + result['answer'], flush=True)
+    print('\nTaskPilot: ' + result['chat_reply'], flush=True)
+    if result.get('plan'):
+        print('\n' + '\n'.join(schedule_lines(result)), flush=True)
     if result.get('follow_up'):
         print(result['follow_up'], flush=True)
     if details:
@@ -66,6 +81,10 @@ def show_details(result):
     plan = result.get('plan')
     if plan:
         print('\n' + render_plan(plan, detailed=True), flush=True)
+        remaining = result.get('answer_facts', {}).get('remaining_work_minutes')
+        if remaining is None:
+            remaining = sum(task['remaining_minutes'] for task in plan['unfinished'])
+        print(f'Estimated work left after this session: {format_duration(remaining)} across assignments.', flush=True)
         for block in plan['blocks']:
             if block.get('start'):
                 print(f"  {block['start']} to {block['end']}: {block['task']}")
@@ -76,9 +95,9 @@ def show_details(result):
         print(calendar['notice'], flush=True)
 
 
-async def answer_with_progress(payload):
+async def answer_with_progress(turn):
     started = time.monotonic()
-    task = asyncio.create_task(run_ai_chat(payload))
+    task = asyncio.create_task(turn)
     try:
         while True:
             done, _ = await asyncio.wait({task}, timeout=15)
@@ -107,11 +126,10 @@ async def main(args=None):
         plan = make_plan(data, minutes)
         print(json.dumps(plan, indent=2) if args.json else '\nOffline plan (no AI):\n' + render_plan(plan, detailed=args.details))
         return
-    history, context, last = [], {}, None
-    if args.minutes is not None:
-        context['minutes'] = args.minutes
+    conversation = conversation_state()
+    last, active_plan = None, None
     if not single:
-        print('TaskPilot · AI conversation\nAsk naturally; you don’t need to enter your time until it’s relevant.\nCalendar: ' + ('fictional interview demo' if args.calendar == 'demo' else 'your saved Google Calendar snapshot') + '\nType /details for evidence, /new to start over, or /quit to finish.', flush=True)
+        print('TaskPilot · AI conversation\nAsk naturally; you don’t need to enter your time until it’s relevant.\nCalendar: ' + ('fictional interview demo' if args.calendar == 'demo' else 'manual availability; Google conflicts not checked' if args.calendar == 'manual' else 'your saved Google Calendar snapshot') + '\nType /details for evidence, /new to start over, or /quit to finish.', flush=True)
     while True:
         if message is None:
             try:
@@ -124,24 +142,26 @@ async def main(args=None):
         if message.lower() in ('/quit', '/exit', 'quit', 'exit'):
             return
         if message.lower() == '/new':
-            history, context, last = [], {}, None
+            conversation = conversation_state()
+            last, active_plan = None, None
             print('A fresh conversation. What would you like help with?')
             message = None
             continue
         if message.lower() == '/details':
-            show_details(last) if last else print('Ask a question first; there isn’t a plan to inspect yet.')
+            show_details(active_plan or last) if last else print('Ask a question first; there isn’t a plan to inspect yet.')
             message = None
             continue
-        payload=dict(message=message, data=data, calendar_mode=args.calendar,
-                     preferences={}, context=context, history=history[-10:], explicit_minutes=args.minutes)
         try:
-            result=confirmation_reply(payload)
-            if result is None:
-                print('The AI agents are reading your request and checking the source data…', file=sys.stderr, flush=True)
-                result = await answer_with_progress(payload)
+            print('Checking your request and source data…', file=sys.stderr, flush=True)
+            result = await answer_with_progress(handle_chat_turn(
+                message, data, args.calendar, None, conversation, explicit_minutes=args.minutes))
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr, flush=True)
+            if single:
+                return 2
+            message = None
+            continue
         except (AIRequestError, asyncio.TimeoutError) as exc:
-            # Keep the student's facts even when the provider/response fails.
-            history.append({'role':'user','content':message[:2000]})
             error = str(exc) if isinstance(exc, AIRequestError) else 'The AI request exceeded its time limit. Please try again.'
             if args.json:
                 print(json.dumps({'engine':'ai_unavailable','error':error}))
@@ -152,8 +172,9 @@ async def main(args=None):
                 return 1
             message = None
             continue
-        context, last = result.get('context', {}), result
-        history.extend([{'role':'user','content':message[:2000]}, {'role':'assistant','content':result['answer'][:2000]}])
+        last = result
+        if result.get('plan'):
+            active_plan = result
         if args.json:
             print(json.dumps(result, indent=2))
         else:
@@ -180,7 +201,7 @@ def cli():
         interactive = sys.stdin.isatty() and args.request is None and args.minutes is None and not args.offline and not args.json
         if interactive and choose_interface() == 'dashboard':
             from .web_app import launch_dashboard
-            launch_dashboard(args.syllabi)
+            launch_dashboard(args.syllabi or SYLLABI_FOLDER)
             return
         sys.exit(asyncio.run(main(args)) or 0)
     except (ValueError, OSError) as exc:

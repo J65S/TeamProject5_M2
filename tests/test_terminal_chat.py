@@ -11,7 +11,7 @@ class TerminalChatTests(TestCase):
     def run_main(self,args, replies, inputs=None):
         out,err=StringIO(),StringIO()
         mock=AsyncMock(side_effect=replies)
-        with patch('sys.argv',['agent.py',*args]), patch('taskpilot.agent.run_ai_chat',mock), redirect_stdout(out),redirect_stderr(err):
+        with patch('sys.argv',['agent.py',*args]), patch('taskpilot.chat_turn.run_ai_chat',mock), redirect_stdout(out),redirect_stderr(err):
             if inputs is None:
                 result=asyncio.run(main())
             else:
@@ -35,6 +35,26 @@ class TerminalChatTests(TestCase):
         self.assertEqual(second['context']['minutes'],90)
         self.assertEqual(second['history'][0]['content'],'I have 90 minutes')
         self.assertEqual(second['message'],'After my day')
+
+    def test_terminal_defaults_to_december_and_uses_dashboard_reply(self):
+        reply = self.reply('Verbose answer for exports.')
+        reply.update(chat_reply='The shared dashboard reply.', plan={'blocks': [], 'available_minutes': 0})
+        _, out, _, mock = self.run_main(['--as-of', '2026-12-07', '--request', 'I have no time'], [reply])
+        assignments = mock.call_args.args[0]['data']['assignments']
+        self.assertEqual(len(assignments), 12)
+        self.assertEqual(assignments[0]['due_date'], '2026-12-08')
+        self.assertIn('The shared dashboard reply.', out)
+        self.assertNotIn('Verbose answer for exports.', out)
+
+    def test_terminal_keeps_active_plan_context_after_an_information_reply(self):
+        active = self.reply('Plan for today.', {'day': '2026-12-07', 'minutes': 120})
+        active['plan'] = {'blocks': [], 'available_minutes': 120}
+        lookup = self.reply('Tomorrow’s deadlines.', {'day': '2026-12-08'})
+        _, _, _, mock = self.run_main([], [active, lookup, self.reply()],
+                                      ['I have two hours today', 'What’s due tomorrow?', 'Can you move it to tonight?', '/quit'])
+        followup = mock.call_args.args[0]
+        self.assertEqual(followup['context']['day'], '2026-12-08')
+        self.assertEqual(followup['active_plan_context'], active['context'])
 
     def test_failure_is_visible_and_not_a_successful_fallback(self):
         code,out,err,_=self.run_main(['--request','I have an hour'],[AIRequestError('NRP timed out at analyst stage')])

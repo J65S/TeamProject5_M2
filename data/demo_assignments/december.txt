@@ -1,0 +1,121 @@
+DATA TYPE: Fictional December demo assignments.
+
+COURSE: English Composition
+Task: Reading response
+ID: demo-1
+Due: 2026-12-08
+Due time: 17:00
+Timezone: America/New_York
+Remaining minutes: 45
+Description: Write a short response connecting the reading to one course theme.
+First step: Highlight a passage and write a sentence connecting it to the theme.
+
+COURSE: Algorithms
+Task: Graph traversal practice
+ID: demo-2
+Due: 2026-12-08
+Due time: 23:59
+Timezone: America/New_York
+Remaining minutes: 90
+Description: Trace breadth-first and depth-first searches on example graphs.
+First step: Draw a graph and trace the first BFS queue.
+
+COURSE: Software Engineering
+Task: Project outline
+ID: demo-3
+Due: 2026-12-09
+Due time: 17:00
+Timezone: America/New_York
+Remaining minutes: 120
+Description: Outline the project goals, workflow, and implementation.
+First step: List three things the project needs to do.
+
+COURSE: Statistics
+Task: Statistics problem set
+ID: demo-4
+Due: 2026-12-10
+Due time: 20:00
+Timezone: America/New_York
+Remaining minutes: 60
+Description: Solve probability and sampling problems and show the calculation steps.
+First step: Identify the formula for the first problem.
+
+COURSE: Software Engineering
+Task: Team project draft
+ID: demo-5
+Due: 2026-12-13
+Due time: 23:59
+Timezone: America/New_York
+Remaining minutes: 180
+Description: Combine implementation notes and evidence into a coherent draft.
+First step: Identify which sections already have supporting evidence.
+
+COURSE: Algorithms
+Task: Quiz preparation
+ID: demo-6
+Due: 2026-12-14
+Due time: 09:00
+Timezone: America/New_York
+Remaining minutes: 60
+Description: Review heaps and graph algorithms using short practice questions.
+First step: Try one practice question without notes.
+
+COURSE: Human–Computer Interaction
+Task: Accessibility audit
+ID: demo-7
+Due: 2026-12-09
+Due time: 21:00
+Timezone: America/New_York
+Remaining minutes: 100
+Description: Check keyboard navigation, labels, and contrast in a prototype.
+First step: Tab through the main screen and note the first focus issue.
+
+COURSE: Statistics
+Task: Regression lab report
+ID: demo-8
+Due: 2026-12-12
+Due time: 23:59
+Timezone: America/New_York
+Remaining minutes: 135
+Description: Interpret a fitted model and summarize what the residual plots show.
+First step: Export the residual plot and note any visible pattern.
+
+COURSE: English Composition
+Task: Annotated bibliography
+ID: demo-9
+Due: 2026-12-11
+Due time: 18:00
+Timezone: America/New_York
+Remaining minutes: 90
+Description: Summarize and evaluate four sources for the final essay.
+First step: Check the citation and write a one-sentence summary for the first source.
+
+COURSE: Human–Computer Interaction
+Task: Usability findings memo
+ID: demo-10
+Due: 2026-12-15
+Due time: 17:00
+Timezone: America/New_York
+Remaining minutes: 75
+Description: Group usability observations and propose two fixes.
+First step: Sort the observations into navigation, content, and interaction issues.
+
+COURSE: Algorithms
+Task: Dynamic programming worksheet
+ID: demo-11
+Due: 2026-12-17
+Due time: 23:59
+Timezone: America/New_York
+Remaining minutes: 150
+Description: Define recurrences, trace sample inputs, and compare time complexity.
+First step: Write the state definition and base case for the first problem.
+
+COURSE: Software Engineering
+Task: Release and handoff checklist
+ID: demo-12
+Due: 2026-12-19
+Due time: 16:00
+Timezone: America/New_York
+Remaining minutes: 70
+Description: Document the smoke tests, known issues, and handoff steps.
+First step: List the commands someone needs to run from a clean checkout.

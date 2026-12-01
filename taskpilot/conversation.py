@@ -50,7 +50,8 @@ def normalize_time(message):
     text = message.lower().replace('’', "'")
     # An update names the new budget first; the old window is context, not extra time.
     text = re.split(r'\binstead of\b', text, maxsplit=1)[0]
-    text = re.sub(r'\b(?:no|zero) time\b', '0 minutes', text)
+    text = re.sub(r'\b(?:no|zero) (?:available )?(?:study )?(?:time|availability)\b', '0 minutes', text)
+    text = re.sub(r'\s+(?:available|free|study)(?=\s+(?:hours?|minutes?)\b)', '', text)
     text = re.sub(r'\b(?:an|one) hour and a half\b', '1 hour 30 minutes', text)
     text = re.sub(r'\bhalf (?:an? |of an? )?hour\b', '30 minutes', text)
     text = re.sub(r'\b(?:an?|one)\s+(hours?|minutes?)\b', r'1 \1', text)

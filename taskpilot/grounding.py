@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from copy import deepcopy
 import re
 
-from .calendar_planner import ZONE, free_windows
+from .calendar_planner import ZONE, free_windows, preferences
 from .conversation import normalize_time
 from .workload import completed_ids, deadline_at, format_duration, parse_minutes
 
@@ -29,6 +29,8 @@ def availability(message):
     match = re.search(r'(?:\bi\s+(?:(?:now|only|currently|just)\s+)*(?:have|have got|can study for|can work for)\s+(?:(?:only|just)\s+)?|^\s*)(\d+(?:\.\d+)?\s*(?:hours?|hrs?|h|minutes?|mins?|m)\b(?:\s+(?:and\s+)?\d+\s*(?:minutes?|mins?|m)\b)?)', text)
     if not match:
         match = re.search(r'(\d+(?:\.\d+)?\s*(?:hours?|hrs?|h|minutes?|mins?|m)\b)\s+(?:available|free|to study)', text)
+    if not match:
+        match = re.search(r'\b(?:can we|could we|let\x27s)\s+(?:do|study for)\s+(\d+(?:\.\d+)?\s*(?:hours?|minutes?)\b)', text)
     if match:
         return parse_minutes(match[1])
     return None
@@ -75,12 +77,53 @@ def vague_hours(payload):
         return False
 
 
+def clock_request(message, awaiting):
+    clock = r'(\d{1,2})(?::(\d{2}))?\s*(am|pm)'
+    first_clock = clock + '?'
+    span = first_clock + r'\s*(?:to|and|[–—-])\s*' + clock
+    window = re.search(r'\b(?:from|between)\s+' + span + r'\b', message, re.I)
+    if not window and awaiting in ('start', 'timing_window'):
+        window = re.fullmatch(r'\s*' + span + r'\s*[.!]?\s*', message, re.I)
+    if window:
+        return window.groups()
+    start = re.search(r'\b(?:at|after|start(?:ing)?(?: at)?)\s+' + clock + r'\b', message, re.I)
+    if not start and awaiting in ('start', 'timing_window'):
+        start = re.fullmatch(r'\s*' + clock + r'\s*[.!]?\s*', message, re.I)
+    return start.groups() if start else None
+
+
+def clock_bounds(fields, day):
+    stamps = []
+    for hour, minute, period in zip(fields[::3], fields[1::3], fields[2::3]):
+        hour, minute = int(hour), int(minute or 0)
+        if not 1 <= hour <= 12 or minute > 59:
+            return None, None
+        period = (period or fields[-1]).lower()
+        stamps.append(day.replace(hour=hour % 12 + (12 if period == 'pm' else 0), minute=minute))
+    if len(stamps) == 1:
+        return stamps[0], None
+    start, end = stamps
+    if fields[2] is None and start >= end and start.hour >= 12:
+        start -= timedelta(hours=12)
+    return (start, end) if start < end else (None, None)
+
+
 def ground_intent(parsed, payload, calendar):
     """Remove model-added constraints; missing availability becomes a question."""
     intent = dict(parsed)
     message = request_text(payload['message'])
     history = [h.get('content', '') for h in payload.get('history', []) if h.get('role') == 'user']
     prior = payload.get('context') or {}
+    active_plan = payload.get('active_plan_context') or {}
+    shift = re.search(r'\b(?:push|move|shift)\s+(?:that|it|(?:the|my|our) (?:plan|session))\s+back\s+(?:by\s+)?(\d+(?:\.\d+)?\s*(?:hours?|hrs?|minutes?|mins?)\b)',
+                      normalize_time(message))
+    clock = clock_request(message, prior.get('awaiting'))
+    evening = bool(re.search(r'\b(?:tonight|at night|(?:in|this) (?:the )?evening)\b', message, re.I))
+    factual_request = bool(re.search(r"\b(?:what|which|when|list|show)\b[^?!.]*\b(?:due|deadline|commitments|events)\b", message, re.I)
+                           and not re.search(r'\b(?:work on|plan|move|schedule)\b', message, re.I))
+    timing_request = bool(clock or evening or shift) and not factual_request
+    if timing_request and active_plan.get('_grounded') and not prior.get('awaiting'):
+        prior = active_plan
     minutes = payload.get('explicit_minutes')
     ambiguous = False
     if minutes is None:
@@ -90,9 +133,16 @@ def ground_intent(parsed, payload, calendar):
                 minutes = availability('I have ' + message.strip().rstrip('.!') + ' hours')
         except ValueError:
             ambiguous = True
-    if minutes is None and not ambiguous:
+    if minutes is None and not ambiguous and not shift:
         minutes=quoted_availability(parsed,[payload['message']])
-    current_availability=minutes is not None
+    current_availability = minutes is not None
+    intent['budget_supplied'] = current_availability
+    intent['timing_requested'] = timing_request
+    intent['shift_from'] = None
+    intent['shift_target'] = None
+    if minutes is None and not ambiguous:
+        if prior.get('_grounded') and type(prior.get('minutes')) is int and 0 <= prior['minutes'] <= 1440:
+            minutes = prior['minutes']
     if minutes is None and not ambiguous:
         for old in reversed(history):
             try:
@@ -101,8 +151,6 @@ def ground_intent(parsed, payload, calendar):
                 continue
             if minutes is not None:
                 break
-        if minutes is None and prior.get('_grounded') and type(prior.get('minutes')) is int and 0 <= prior['minutes'] <= 1440:
-            minutes=prior['minutes']
         if minutes is None:
             minutes=quoted_availability(parsed,[payload['message'],*history])
     intent['minutes'] = minutes
@@ -130,7 +178,14 @@ def ground_intent(parsed, payload, calendar):
     split_requested = bool(re.search(r'\b(?:another|additional|next)\s+(?:opening|window|session)|\b(?:split|spread)\b.*\b(?:today|windows|sessions|openings)\b|\bplan the rest\b',message,re.I))
     prior_windows=prior.get('max_windows',1)
     prior_windows=prior_windows if type(prior_windows) is int else 1
-    intent['max_windows'] = min(3, max(1, prior_windows) + 1) if split_requested else 1
+    intent['max_windows'] = (None if current_availability or prior.get('max_windows', 1) is None
+                             else min(3, max(1, prior_windows) + 1) if split_requested else 1)
+    intent['awaiting'] = None
+    intent['cancellation'] = bool(re.search(r'\bcancell?ed\b|\bcancellation\b', message, re.I))
+    if re.search(r"\b(?:what if|if|might|may|not|never)\b[^.!?]*\bcancell?ed\b", message, re.I):
+        intent['cancellation'] = False
+    if intent['cancellation'] and minutes is not None and not inventory and not ambiguous:
+        intent.update(action='plan', max_windows=None)
     if split_requested:
         intent['action']='plan' if minutes is not None else 'clarify'
 
@@ -150,14 +205,43 @@ def ground_intent(parsed, payload, calendar):
         intent['day'] = payload['data']['today']
     intent['after_last_event'] = carried.get('after_last_event', False)
     intent['not_before'] = carried.get('not_before')
-    if timing and re.search(r'\b(?:after|start|done with|finished with)\b', timing, re.I):
+    intent['not_after'] = carried.get('not_after')
+    if timing_request and not inventory and not ambiguous:
+        day_start = datetime.fromisoformat(intent['day']).replace(tzinfo=ZONE)
+        if shift:
+            original = carried.get('scheduled_start')
+            try:
+                original = datetime.fromisoformat(original).astimezone(ZONE) if original else None
+                start = original + timedelta(minutes=parse_minutes(shift[1])) if original else None
+            except ValueError:
+                start = None
+            end = datetime.fromisoformat(intent['not_after']) if intent['not_after'] else None
+            if start and minutes is not None:
+                intent.update(shift_from=original.isoformat(), shift_target=start.isoformat())
+        elif clock:
+            start, end = clock_bounds(clock, day_start)
+        else:
+            prefs = preferences(payload.get('preferences'))
+            evening_hour = prefs['evening_start_hour']
+            start = (day_start.replace(hour=evening_hour)
+                     if evening_hour is not None and evening_hour < prefs['end_hour'] else None)
+            end = day_start + timedelta(hours=prefs['end_hour']) if start else None
+        if start is not None:
+            intent.update(action='plan' if minutes is not None else 'clarify', max_windows=None,
+                          after_last_event=False, not_before=start.isoformat(),
+                          not_after=end.isoformat() if end is not None else None, clarification_reason='')
+        else:
+            intent.update(action='clarify', awaiting='timing_window', not_before=None, not_after=None,
+                          after_last_event=False, clarification_reason=('Which study session should I move?' if shift else
+                                                'What start and end time should I use for your study window?'))
+    elif not factual_request and timing and re.search(r'\b(?:after|done with|finished with)\b', timing, re.I):
         intent['after_last_event'] = False
         intent['not_before'] = None
+        intent['not_after'] = None
         if re.search(r'(?:done|finished)\s+with\s+(?:my\s+)?day|after\s+(?:my\s+)?(?:last event|last commitment|day ends)', timing, re.I):
             intent['after_last_event'] = True
         else:
             event = re.search(r'\bafter\s+(?:my\s+)?(work|shift|class)\b', timing, re.I)
-            clock = re.search(r'\b(?:after|start(?:\s+at)?)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b', timing, re.I)
             if event:
                 pattern = 'class' if event[1].lower() == 'class' else 'work|shift'
                 matches = [e for e in calendar.get('events', []) if re.search(pattern, e['title'], re.I) and datetime.fromisoformat(e['end']).astimezone(ZONE).date().isoformat() == intent['day']]
@@ -166,21 +250,36 @@ def ground_intent(parsed, payload, calendar):
                 else:
                     intent['action'] = 'clarify'
                     intent['clarification_reason'] = 'Which calendar event is your work or class commitment?'
-            elif clock:
-                hour, minute = int(clock[1]), int(clock[2] or 0)
-                if not 1 <= hour <= 12 or minute > 59:
-                    intent['action'] = 'clarify'
-                else:
-                    stamp = datetime.fromisoformat(intent['day']).replace(tzinfo=ZONE, hour=hour % 12 + (12 if clock[3].lower() == 'pm' else 0), minute=minute)
-                    intent['not_before'] = stamp.isoformat()
             else:
                 intent['action'] = 'clarify'
                 intent['clarification_reason'] = 'What time or calendar event should this session start after?'
     # A changed day invalidates an old timestamp unless restated by the user.
-    if intent.get('not_before') and datetime.fromisoformat(intent['not_before']).astimezone(ZONE).date().isoformat() != intent['day']:
+    if not intent['shift_target'] and intent.get('not_before') and datetime.fromisoformat(intent['not_before']).astimezone(ZONE).date().isoformat() != intent['day']:
         intent['not_before'] = None
-    if next_free:
-        intent.update(action='plan' if minutes is not None else 'clarify',after_last_event=False,not_before=None,max_windows=1)
+        intent['not_after'] = None
+    if next_free and not timing_request:
+        intent.update(action='plan' if minutes is not None else 'clarify',after_last_event=False,not_before=None,not_after=None)
+
+    if (payload.get('calendar_mode') == 'manual' and minutes and intent['action'] == 'plan'
+            and not intent['not_before']):
+        intent.update(action='clarify', awaiting='start',
+                      clarification_reason='What time can you start, or what study window is available?')
+    if current_availability and minutes == 0 and not inventory:
+        intent.update(action='plan', clarification_reason='', after_last_event=False, not_before=None, not_after=None)
+
+    # Identify canceled commitments by a unique name on the selected date.
+    # Keep them in the conversation only; the saved calendar remains read-only.
+    events = calendar.get('events', [])
+    canceled = carried.get('canceled_events')
+    intent['canceled_events'] = [e for e in events if e in canceled] if isinstance(canceled, list) else []
+    if intent['cancellation'] or carried.get('awaiting') == 'canceled_event':
+        matches = [e for e in events
+                   if e not in intent['canceled_events'] and
+                   datetime.fromisoformat(e['start']).astimezone(ZONE).date().isoformat() == intent['day']
+                   and e['title'].casefold() in message.casefold()]
+        if len(matches) == 1 and not ambiguous and not inventory:
+            intent['canceled_events'].extend(matches)
+            intent.update(action='plan' if minutes is not None else 'clarify', max_windows=None, cancellation=False)
 
     named = [t['id'] for t in payload['data']['assignments'] if t['task'].casefold() in message.casefold() or t['course'].casefold() in message.casefold()]
     carried_scope=carried.get('task_ids',[]) if carried.get('restrict_tasks') else []
@@ -229,7 +328,8 @@ def answer_facts(intent, data, verified, calendar=None, prefs=None):
     risks = []
     if calendar and 'events' in calendar and not verified.get('calendar', {}).get('notice'):
         now = datetime.fromisoformat(verified.get('calendar',{}).get('planning_start') or calendar.get('simulated_now') or datetime.now(ZONE).isoformat())
-        windows = free_windows(calendar, prefs, now)
+        canceled = intent.get('canceled_events', [])
+        windows = free_windows({**calendar, 'events': [e for e in calendar['events'] if e not in canceled]}, prefs, now)
         coverage_end = datetime.fromisoformat(calendar['coverage_end'])
         for cutoff in sorted({deadline_at(t) for t in active}):
             if cutoff <= now:
@@ -250,7 +350,7 @@ def answer_facts(intent, data, verified, calendar=None, prefs=None):
                                   note='Upper bound ignores breaks; date-only deadlines use end of listed date, not a verified cutoff.'))
     required = []
     next_opening = None
-    if plan.get('blocks') and plan.get('unused_minutes'):
+    if plan.get('blocks') and plan.get('unused_minutes') and intent.get('max_windows', 1) is not None:
         last_end=max(b['end'] for b in plan['blocks'])
         next_opening=next((w for w in verified.get('calendar',{}).get('windows',[]) if w['start'] >= last_end),None)
     if intent['action'] == 'clarify':

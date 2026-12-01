@@ -8,7 +8,7 @@ from pathlib import Path
 import time
 
 from taskpilot.ai_chat import run_ai_chat
-from taskpilot.calendar_planner import calendar_snapshot, preferences, ZONE
+from taskpilot.calendar_planner import calendar_snapshot, ZONE
 from taskpilot.paths import PROJECT_ROOT, SYLLABI_FOLDER
 from taskpilot.workload import deadline_at, load_assignments
 

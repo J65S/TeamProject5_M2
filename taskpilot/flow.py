@@ -33,12 +33,15 @@ def remember_confirmation(result, payload):
                 sentence=next((s for s in sentences if s and '?' not in s and len(s)<300),None)
             if sentence:
                 text='Sounds good. '+sentence
-        result['follow_up']='' if '?' in result.get('answer','') else 'Does this start time work for you?'
+        cancellation_question = (result.get('calendar') or {}).get('cancellation_question')
+        result['follow_up'] = cancellation_question or ('' if '?' in result.get('answer','') else 'Does this start time work for you?')
         next_opening=(result.get('answer_facts') or {}).get('next_opening')
         if next_opening:
             from datetime import datetime
             label=datetime.fromisoformat(next_opening['start']).strftime('%I:%M %p').lstrip('0')
-            result['suggestions']=[f'Use another opening today ({label})']
+            day=datetime.fromisoformat(next_opening['start']).date().isoformat()
+            when='today' if day==payload['data']['today'] else f'on {day}'
+            result['suggestions']=[f'Use another opening {when} ({label})']
     if not isinstance(text,str) or not text or len(text)>350 or '?' in text or not checked or not (result.get('plan') or {}).get('blocks'):
         return result
     packet=dict(text=text,expires=time.time()+600,binding=_binding(payload),model=result['model'])

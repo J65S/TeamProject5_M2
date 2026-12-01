@@ -3,11 +3,15 @@ import asyncio
 import json
 from pathlib import Path
 import sys
-from taskpilot.ai_chat import run_ai_chat, AIRequestError
+from taskpilot.ai_chat import AIRequestError
+from taskpilot.chat_turn import conversation_state, handle_chat_turn
 
 async def main():
     try:
-        result=await run_ai_chat(json.loads(Path(sys.argv[1]).read_text()))
+        payload = json.loads(Path(sys.argv[1]).read_text())
+        state = conversation_state(payload)
+        result = await handle_chat_turn(payload['message'], payload['data'], payload['calendar_mode'],
+                                        payload.get('preferences'), state)
         print(json.dumps(result))
     except AIRequestError as exc:
         print(json.dumps(dict(engine='ai_unavailable',error=str(exc))))

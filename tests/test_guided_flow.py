@@ -5,8 +5,9 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from taskpilot.ai_chat import prepare_plan, run_ai_chat, validate_intent
-from taskpilot.calendar_planner import calendar_snapshot
+from taskpilot.calendar_planner import ZONE, calendar_snapshot
 from taskpilot.conversation import example_week
+from taskpilot.checked_reply import session_guidance, timing_guidance
 from taskpilot.flow import remember_confirmation, confirmation_reply
 from taskpilot.grounding import ground_intent, answer_facts, check_answer_facts, vague_hours
 
@@ -57,10 +58,140 @@ class GuidedFlowTests(TestCase):
             if variation=='new_request': payload['message']='yes but start after work'
             self.assertIsNone(confirmation_reply(payload))
 
-    def test_next_opening_is_offered_from_verified_calendar(self):
+    def test_plan_uses_openings_without_requiring_a_second_request(self):
         intent=self.intent('I have three hours. What should I work on?')
         verified=prepare_plan(intent,self.data,'demo',{})
-        self.assertTrue(answer_facts(intent,self.data,verified)['next_opening']['start'].startswith('2026-11-17T17:15'))
+        self.assertTrue(verified['plan']['split_confirmed'])
+        self.assertIsNone(answer_facts(intent,self.data,verified)['next_opening'])
+
+    def test_replanning_replaces_budget_and_keeps_totals_in_sync(self):
+        prior = {}
+        for message, budget in [('I have two hours today', 120), ('I now have 3 hours today', 180),
+                                ('I only have 45 minutes today', 45), ('I have zero available minutes today', 0)]:
+            with self.subTest(message=message):
+                intent = self.intent(message, **prior)
+                plan = prepare_plan(intent, self.data, 'demo', {})['plan']
+                self.assertEqual(plan['available_minutes'], budget)
+                self.assertEqual(plan['scheduled_minutes'] + plan['break_minutes'] + plan['unused_minutes'], budget)
+                self.assertEqual(plan['break_minutes'], sum(pause['minutes'] for pause in plan['breaks']))
+                self.assertEqual(bool(plan['blocks']), budget > 0)
+                self.assertEqual(plan['split_confirmed'], budget >= 120)
+                prior = intent
+
+    def test_unnamed_cancellation_only_prompts_when_it_can_add_time(self):
+        for hours, would_help in [(3, False), (7, True)]:
+            intent = self.intent(f'I have {hours} hours today because something was canceled.')
+            result = prepare_plan(intent, self.data, 'demo', {})
+            self.assertEqual(bool(result['calendar'].get('cancellation_question')), would_help)
+            self.assertEqual(bool(result['plan']['unused_minutes']), would_help)
+            self.assertEqual(result['calendar']['canceled_events'], [])
+        intent['awaiting'] = 'canceled_event'
+        followup = self.intent('Work shift', **intent)
+        new = prepare_plan(followup, self.data, 'demo', {})
+        self.assertGreater(new['plan']['scheduled_minutes'], result['plan']['scheduled_minutes'])
+        self.assertEqual(new['calendar']['canceled_events'][0]['title'], 'Work shift')
+
+    def test_manual_mode_preserves_budget_while_asking_for_window(self):
+        day = datetime.now(ZONE).date().isoformat()
+        data = example_week(day)
+        payload = {**self.payload, 'data': data, 'calendar_mode': 'manual', 'message': 'I have 3 hours tomorrow'}
+        intent = ground_intent({'action': 'plan'}, payload, {'events': []})
+        self.assertEqual(intent['awaiting'], 'start')
+        self.assertEqual(intent['minutes'], 180)
+        payload.update(context=intent, message='From 6 PM to 7 PM')
+        intent = validate_intent(ground_intent({'action': 'answer'}, payload, {'events': []}), data)
+        plan = prepare_plan(intent, data, 'manual', {})['plan']
+        self.assertEqual(plan['elapsed_minutes'], 50)
+        self.assertEqual(plan['unused_minutes'], 130)
+
+    def test_reschedule_entire_active_plan_into_free_evening(self):
+        prefs = {'buffer': 0, 'block_minutes': 70}
+        active = self.intent('I have 2 hours today')
+        original = prepare_plan(active, self.data, 'demo', prefs)['plan']
+        self.assertTrue(any(block['start'][11:16] < '20:00' for block in original['blocks']))
+
+        # A deadline answer about tomorrow must not move the active plan's date.
+        payload = {**self.payload, 'message': 'Can you do it all at night?', 'preferences': prefs,
+                   'context': self.intent('What assignments are due tomorrow?'), 'active_plan_context': active}
+        intent = validate_intent(ground_intent({'action': 'answer'}, payload, self.calendar), self.data)
+        verified = prepare_plan(intent, self.data, 'demo', prefs)
+        plan = verified['plan']
+        self.assertEqual(intent['day'], self.data['today'])
+        self.assertEqual(plan['available_minutes'], 120)
+        self.assertEqual((plan['scheduled_minutes'], plan['break_minutes'], plan['unused_minutes']), (110, 10, 0))
+        self.assertTrue(all(block['start'][11:16] >= '20:00' and block['end'][11:16] <= '22:00'
+                            for block in plan['blocks']))
+        self.assertIn('starts at 8:00 PM', timing_guidance(intent, verified))
+
+    def test_clock_followups_respect_booked_windows_and_buffers(self):
+        active = self.intent('I have 2 hours today')
+        for message, first_start, unused in [('tonight', '20:15', 15), ('after 8 PM', '20:15', 15),
+                                             ('between 7 and 10 PM', '20:15', 15),
+                                             ('between 7 and 8 PM', None, 120)]:
+            with self.subTest(message=message):
+                intent = self.intent(message, **active)
+                verified = prepare_plan(intent, self.data, 'demo', {})
+                plan = verified['plan']
+                self.assertEqual(plan['unused_minutes'], unused)
+                self.assertEqual(plan['scheduled_minutes'] + plan['break_minutes'] + unused, 120)
+                self.assertEqual(plan['blocks'][0]['start'][11:16] if plan['blocks'] else None, first_start)
+                self.assertNotIn('next_opening', verified['calendar'])
+                if first_start is None:
+                    self.assertIn('No study blocks fit', timing_guidance(intent, verified))
+
+    def test_unconfigured_evening_requests_a_window_and_keeps_plan_budget(self):
+        prior = self.intent('I have 2 hours today')
+        payload = {**self.payload, 'message': 'At night', 'context': prior,
+                   'preferences': {'evening_start_hour': None}}
+        clarification = ground_intent({'action': 'plan'}, payload, self.calendar)
+        self.assertEqual(clarification['action'], 'clarify')
+        self.assertEqual(clarification['awaiting'], 'timing_window')
+        self.assertEqual(clarification['minutes'], 120)
+        reply = self.intent('8–10 PM', **clarification)
+        self.assertEqual(reply['action'], 'plan')
+        self.assertTrue(reply['not_before'].endswith('20:00:00-05:00'))
+        self.assertTrue(reply['not_after'].endswith('22:00:00-05:00'))
+
+    def test_relative_delay_uses_active_block_start_and_retains_budget(self):
+        for opening in ('I’m wiped after work. Can we do half an hour later tonight?',
+                        'im wiped after work can we do half an hour later tonight'):
+            active = self.intent(opening)
+            first = prepare_plan(active, self.data, 'demo', {})
+            block = first['plan']['blocks'][0]
+            self.assertEqual(block['start'][11:16], '20:15')
+            self.assertEqual(block['end'][11:16], '20:45')
+            self.assertIn('8:15 PM to 8:45 PM', session_guidance(active, first, {}))
+        active['scheduled_start'] = block['start']
+        payload = {**self.payload, 'message': 'Actually, can we push that back 30 minutes?',
+                   'active_plan_context': active}
+        intent = validate_intent(ground_intent({'action': 'answer', 'minutes': 30}, payload, self.calendar), self.data)
+        shifted = prepare_plan(intent, self.data, 'demo', {})
+        block = shifted['plan']['blocks'][0]
+        self.assertEqual(shifted['plan']['available_minutes'], 30)
+        self.assertEqual((block['start'][11:16], block['end'][11:16]), ('20:45', '21:15'))
+        self.assertIn('8:45 PM to 9:15 PM', session_guidance(intent, shifted, active))
+
+        booked = {**self.calendar, 'events': [*self.calendar['events'], {
+            'title': 'Evening commitment', 'start': '2026-11-17T21:00:00-05:00',
+            'end': '2026-11-17T21:10:00-05:00',
+        }]}
+        with patch('taskpilot.ai_chat.calendar_snapshot', return_value=booked):
+            conflict = prepare_plan(intent, self.data, 'demo', {})
+        self.assertIsNone(conflict['plan'])
+        guidance = session_guidance(intent, conflict, active)
+        self.assertIn('couldn’t fit', guidance)
+        self.assertIn('Evening commitment', guidance)
+        self.assertIn('9:25 PM to 9:55 PM', guidance)
+
+    def test_future_calendar_opening_button_keeps_the_selected_date(self):
+        result=self.remembered()
+        result['answer_facts']={'next_opening':{'start':'2026-11-20T11:30:00-05:00','end':'2026-11-20T13:45:00-05:00'}}
+        result=remember_confirmation(result,self.payload)
+        question=result['suggestions'][0]
+        self.assertIn('on 2026-11-20',question)
+        intent=self.intent(question,minutes=120,_grounded=True,day='2026-11-20')
+        self.assertEqual(intent['day'],'2026-11-20')
+        self.assertEqual(intent['max_windows'],2)
 
     def test_explicit_another_opening_updates_same_day_plan_with_breaks(self):
         intent=self.intent('Use another opening today',max_windows=1)

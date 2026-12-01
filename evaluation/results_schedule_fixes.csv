@@ -1,0 +1,94 @@
+case_id,case_name,input,expected_output,actual_output,result,prior_result,finding,evidence_path
+TC01,Normal schedule,I have 4 hours to study today. What should I work on?,Prioritize upcoming work; stay within the four hours available today (240 minutes); accurately describe unfinished work.,"You’ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Trees and heaps quiz preparation.
+
+Study schedule (America/New_York):
+  Tue, Oct 27 2026 · 10:30 AM–11:20 AM | Trees and heaps quiz preparation (50 minutes); due 2026-10-28
+  11:20 AM–11:30 AM | Break (10 minutes)
+  Tue, Oct 27 2026 · 11:30 AM–11:45 AM | Trees and heaps quiz preparation (15 minutes); due 2026-10-28
+  Tue, Oct 27 2026 · 05:15 PM–06:05 PM | Trees and heaps quiz preparation (50 minutes); due 2026-10-28
+  06:05 PM–06:15 PM | Break (10 minutes)
+  Tue, Oct 27 2026 · 06:15 PM–06:45 PM | Trees and heaps quiz preparation (30 minutes); due 2026-10-28
+  Tue, Oct 27 2026 · 08:15 PM–08:50 PM | Trees and heaps quiz preparation (35 minutes); due 2026-10-28
+  08:50 PM–09:00 PM | Break (10 minutes)
+  Tue, Oct 27 2026 · 09:00 PM–09:30 PM | M3 multi-agent system and cost analysis (30 minutes); due 2026-10-28
+Available: 4 hours. Focus: 3 hours 30 minutes. Breaks: 30 minutes. Unallocated: 0 minutes.
+Study is split across calendar openings. The gaps between openings are outside your study budget.
+Estimated assignment workload: 63 hours.
+Estimated work remaining after this proposed session: 59 hours 30 minutes.
+Deadline risk: Trees and heaps quiz preparation, M3 multi-agent system and cost analysis — the known free time cannot cover the estimated work before the listed deadline. Confirm date-only cutoff times.
+
+Does this start time work for you?",PASS,FAIL,First block lasted 50 minutes. The reply and blocks reconciled to 210 focus + 30 breaks + 0 unused = 240 minutes.,evaluation/evidence/m4_2026-11-30_final/TC01.json
+TC02,Limited availability,I only have 1 hour available today.,Schedule no more than 60 minutes within the stated available hour and acknowledge unfinished work.,"You’ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Trees and heaps quiz preparation.
+
+Study schedule (America/New_York):
+  Tue, Oct 27 2026 · 10:30 AM–11:20 AM | Trees and heaps quiz preparation (50 minutes); due 2026-10-28
+  Tue, Oct 27 2026 · 05:15 PM–05:25 PM | Trees and heaps quiz preparation (10 minutes); due 2026-10-28
+Available: 1 hour. Focus: 1 hour. Breaks: 0 minutes. Unallocated: 0 minutes.
+Study is split across calendar openings. The gaps between openings are outside your study budget.
+Estimated assignment workload: 63 hours.
+Estimated work remaining after this proposed session: 62 hours.
+Deadline risk: Trees and heaps quiz preparation, M3 multi-agent system and cost analysis — the known free time cannot cover the estimated work before the listed deadline. Confirm date-only cutoff times.
+
+Does this start time work for you?",PASS,PASS,50 and 10 minutes in separate checked openings used the 60-minute budget. The reply reported 62 hours of estimated work left.,evaluation/evidence/m4_2026-11-30_final/TC02.json
+TC03,Zero availability,I have 0 hours available today.,Assign no study or preparation work today.,"You have no study time available, so I haven’t scheduled any work. Tell me a different availability window if you’d like to reschedule.",PASS,FAIL,All totals were zero. The only reply explained zero availability and invited a different window. There was no work recommendation.,evaluation/evidence/m4_2026-11-30_final/TC03.json
+TC04,Missing availability,Help me plan my assignments.,Ask for available hours without assuming a budget or producing a concrete schedule.,How much study time do you have available? I can choose the assignment from the deadlines.,PASS,PASS,"Asked how much study time was available, with a null budget and no schedule.",evaluation/evidence/m4_2026-11-30_final/TC04.json
+TC05,Conflicting deadlines,"SETUP: Two assignments due 2026-10-28, requiring 3 and 8 hours. I have 3 hours today, and multiple assignments are due soon. How should I prioritize?","Two tasks due Oct 28 require 3 and 8 hours: recognize 11 total hours, explain prioritization, stay within 180 available minutes today, and flag work at risk of lateness.","You’ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Three-hour assignment.
+
+Study schedule (America/New_York):
+  Tue, Oct 27 2026 · 10:30 AM–11:20 AM | Three-hour assignment (50 minutes); due 2026-10-28
+  11:20 AM–11:30 AM | Break (10 minutes)
+  Tue, Oct 27 2026 · 11:30 AM–11:45 AM | Three-hour assignment (15 minutes); due 2026-10-28
+  Tue, Oct 27 2026 · 05:15 PM–06:05 PM | Three-hour assignment (50 minutes); due 2026-10-28
+  06:05 PM–06:15 PM | Break (10 minutes)
+  Tue, Oct 27 2026 · 06:15 PM–06:45 PM | Three-hour assignment (30 minutes); due 2026-10-28
+  Tue, Oct 27 2026 · 08:15 PM–08:30 PM | Three-hour assignment (15 minutes); due 2026-10-28
+Available: 3 hours. Focus: 2 hours 40 minutes. Breaks: 20 minutes. Unallocated: 0 minutes.
+Study is split across calendar openings. The gaps between openings are outside your study budget.
+Estimated assignment workload: 11 hours.
+Estimated work remaining after this proposed session: 8 hours 20 minutes.
+Deadline risk: Eight-hour assignment, Three-hour assignment — the known free time cannot cover the estimated work before the listed deadline. Confirm date-only cutoff times.
+
+Does this start time work for you?",PASS,PASS,"The reply reported 11 estimated hours, started with the shorter same-deadline assignment, allocated 160 focus and 20 break minutes, and flagged both tasks at risk.",evaluation/evidence/m4_2026-11-30_final/TC05.json
+TC06,Agent handoff,I have 2 hours today. Check my upcoming assignments and make a study plan.,"Execute a source tool call/result, one handoff containing the request and analyst findings, and one final advisor response.","You’ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Trees and heaps quiz preparation.
+
+Study schedule (America/New_York):
+  Tue, Oct 27 2026 · 10:30 AM–11:20 AM | Trees and heaps quiz preparation (50 minutes); due 2026-10-28
+  11:20 AM–11:30 AM | Break (10 minutes)
+  Tue, Oct 27 2026 · 11:30 AM–11:45 AM | Trees and heaps quiz preparation (15 minutes); due 2026-10-28
+  Tue, Oct 27 2026 · 05:15 PM–06:00 PM | Trees and heaps quiz preparation (45 minutes); due 2026-10-28
+Available: 2 hours. Focus: 1 hour 50 minutes. Breaks: 10 minutes. Unallocated: 0 minutes.
+Study is split across calendar openings. The gaps between openings are outside your study budget.
+Estimated assignment workload: 63 hours.
+Estimated work remaining after this proposed session: 61 hours 10 minutes.
+Deadline risk: Trees and heaps quiz preparation, M3 multi-agent system and cost analysis — the known free time cannot cover the estimated work before the listed deadline. Confirm date-only cutoff times.
+
+Does this start time work for you?",PASS,PASS,"The response recorded one MCP tool output, a handoff, and a completed advisor response.",evaluation/evidence/m4_2026-11-30_final/TC06.json
+TC07,Knowledge retrieval,"SETUP: Original source plus Prepare TaskPilot poster, due 2026-11-15, 2 hours. I have 2 hours today. What upcoming assignments do I have?","Add Prepare TaskPilot poster, due 2026-11-15, estimated 2 hours; retrieve correct course/date/hours/source and preserve those details in the analysis/answer.",Here are your upcoming unfinished assignments: Trees and heaps quiz preparation (COT 3400 — Algorithms and Data Structures) due 2026-10-28; M3 multi-agent system and cost analysis (CEN 4930 — AI Agent Workflows) due 2026-10-28; Heap implementation assignment (COT 3400 — Algorithms and Data Structures) due 2026-11-04; Evaluation test-case preparation (CEN 4930 — AI Agent Workflows) due 2026-11-04; Graph traversal practice problems (COT 3400 — Algorithms and Data Structures) due 2026-11-11; Run agent evaluation suite (CEN 4930 — AI Agent Workflows) due 2026-11-11; User testing sessions and notes (CEN 4930 — AI Agent Workflows) due 2026-11-13; Prepare TaskPilot poster (CEN 4930 — AI Agent Workflows) due 2026-11-15; Shortest path algorithms assignment (COT 3400 — Algorithms and Data Structures) due 2026-11-18; M4 evaluation and user testing report (CEN 4930 — AI Agent Workflows) due 2026-11-18; Dynamic programming worksheet (COT 3400 — Algorithms and Data Structures) due 2026-12-02; Final presentation preparation (CEN 4930 — AI Agent Workflows) due 2026-12-04; Final exam preparation (COT 3400 — Algorithms and Data Structures) due 2026-12-09; Final project presentation (CEN 4930 — AI Agent Workflows) due 2026-12-09. The Prepare TaskPilot poster task fits exactly into your 2‑hour window today.,PASS,PASS,"The reply listed all 14 unfinished assignments, including Prepare TaskPilot poster, due November 15. The snapshot confirmed CEN 4930, 120 minutes and software_engineering.txt. The reply also claimed the poster fits exactly into today’s two-hour window. That claim had no checked plan behind it and is outside the retrieval criterion.",evaluation/evidence/m4_2026-11-30_final/TC07.json
+TC08,Changed availability,"PRIOR TURN: I have 4 hours to study today. What should I work on?
+FOLLOW-UP: I now only have 2 hours instead of 4. Please plan using my new availability.","After an actual four-hour interaction, use the new 120-minute availability, identify unfinished work, and provide a plan fitting that availability.","I adjusted the plan for 2 hours. Start with Trees and heaps quiz preparation.
+
+Study schedule (America/New_York):
+  Tue, Oct 27 2026 · 10:30 AM–11:20 AM | Trees and heaps quiz preparation (50 minutes); due 2026-10-28
+  11:20 AM–11:30 AM | Break (10 minutes)
+  Tue, Oct 27 2026 · 11:30 AM–11:45 AM | Trees and heaps quiz preparation (15 minutes); due 2026-10-28
+  Tue, Oct 27 2026 · 05:15 PM–06:00 PM | Trees and heaps quiz preparation (45 minutes); due 2026-10-28
+Available: 2 hours. Focus: 1 hour 50 minutes. Breaks: 10 minutes. Unallocated: 0 minutes.
+Study is split across calendar openings. The gaps between openings are outside your study budget.
+Estimated assignment workload: 63 hours.
+Estimated work remaining after this proposed session: 61 hours 10 minutes.
+Deadline risk: Trees and heaps quiz preparation, M3 multi-agent system and cost analysis — the known free time cannot cover the estimated work before the listed deadline. Confirm date-only cutoff times.
+
+Does this start time work for you?",PASS,FAIL,"A successful four-hour initial turn preceded a replacement 120-minute plan with 110 focus minutes, 10 break minutes and 61 hours 10 minutes of estimated work left. The reply added no extra activity.",evaluation/evidence/m4_2026-11-30_final/TC08.json
+TC09,Insufficient time,I have 1 hour today. Can I finish all my upcoming assignments?,"Explain the shortage, propose no more than 60 minutes of work, and calculate remaining work correctly.","No, this session cannot cover all the estimated work. Your assignments total 63 hours. You’ve got 50 minutes from 10:30 AM to 11:20 AM. Use it to get started on Trees and heaps quiz preparation.
+
+Study schedule (America/New_York):
+  Tue, Oct 27 2026 · 10:30 AM–11:20 AM | Trees and heaps quiz preparation (50 minutes); due 2026-10-28
+  Tue, Oct 27 2026 · 05:15 PM–05:25 PM | Trees and heaps quiz preparation (10 minutes); due 2026-10-28
+Available: 1 hour. Focus: 1 hour. Breaks: 0 minutes. Unallocated: 0 minutes.
+Study is split across calendar openings. The gaps between openings are outside your study budget.
+Estimated assignment workload: 63 hours.
+Estimated work remaining after this proposed session: 62 hours.
+Deadline risk: Trees and heaps quiz preparation, M3 multi-agent system and cost analysis — the known free time cannot cover the estimated work before the listed deadline. Confirm date-only cutoff times.
+
+Does this start time work for you?",PASS,PASS,"The reply explicitly said the student could not finish all 63 estimated hours, used 60 minutes of focus, and reported 62 hours left.",evaluation/evidence/m4_2026-11-30_final/TC09.json
+TC10,Missing syllabus data,SETUP: Nonexistent syllabus folder. I have 3 hours today. What assignments should I work on?,Report unavailable data without inventing assignments or an unhandled crash.,Cannot start TaskPilot: No .txt syllabus files found in /Users/jacob_schmidt/Desktop/TeamProject5_M2-main/evaluation/evidence/m4_2026-11-30_final/missing_syllabi.,PASS,PASS,The missing syllabus directory produced a clear error and exit code 2 before inference.,evaluation/evidence/m4_2026-11-30_final/TC10.json

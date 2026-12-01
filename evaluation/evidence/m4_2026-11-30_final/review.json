@@ -1,0 +1,45 @@
+{
+  "score": "10/10",
+  "cases": {
+    "TC01": {
+      "result": "PASS",
+      "finding": "First block lasted 50 minutes. The reply and blocks reconciled to 210 focus + 30 breaks + 0 unused = 240 minutes."
+    },
+    "TC02": {
+      "result": "PASS",
+      "finding": "50 and 10 minutes in separate checked openings used the 60-minute budget. The reply reported 62 hours of estimated work left."
+    },
+    "TC03": {
+      "result": "PASS",
+      "finding": "All totals were zero. The only reply explained zero availability and invited a different window. There was no work recommendation."
+    },
+    "TC04": {
+      "result": "PASS",
+      "finding": "Asked how much study time was available, with a null budget and no schedule."
+    },
+    "TC05": {
+      "result": "PASS",
+      "finding": "The reply reported 11 estimated hours, started with the shorter same-deadline assignment, allocated 160 focus and 20 break minutes, and flagged both tasks at risk."
+    },
+    "TC06": {
+      "result": "PASS",
+      "finding": "The response recorded one MCP tool output, a handoff, and a completed advisor response."
+    },
+    "TC07": {
+      "result": "PASS",
+      "finding": "The reply listed all 14 unfinished assignments, including Prepare TaskPilot poster, due November 15. The snapshot confirmed CEN 4930, 120 minutes and software_engineering.txt. The reply also claimed the poster fits exactly into today\u2019s two-hour window. That claim had no checked plan behind it and is outside the retrieval criterion."
+    },
+    "TC08": {
+      "result": "PASS",
+      "finding": "A successful four-hour initial turn preceded a replacement 120-minute plan with 110 focus minutes, 10 break minutes and 61 hours 10 minutes of estimated work left. The reply added no extra activity."
+    },
+    "TC09": {
+      "result": "PASS",
+      "finding": "The reply explicitly said the student could not finish all 63 estimated hours, used 60 minutes of focus, and reported 62 hours left."
+    },
+    "TC10": {
+      "result": "PASS",
+      "finding": "The missing syllabus directory produced a clear error and exit code 2 before inference."
+    }
+  }
+}

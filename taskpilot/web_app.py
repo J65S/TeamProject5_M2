@@ -10,7 +10,8 @@ import threading
 import webbrowser
 import errno
 from http.client import HTTPConnection, HTTPException
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
+from datetime import date, datetime, timedelta
 import sys
 
 if __package__ in (None, ''):
@@ -19,10 +20,10 @@ if __package__ in (None, ''):
 
 from .workload import load_assignments, make_plan, render_plan
 
-from .paths import WEB_ROOT, SYLLABI_FOLDER, ENV_FILE
-from .conversation import example_week, answer_question
-from .calendar_planner import enrich_answer, preferences
-from .ai_chat import run_ai_chat
+from .paths import WEB_ROOT, SYLLABI_FOLDER, DEMO_ASSIGNMENTS_FOLDER, ENV_FILE
+from .conversation import answer_question
+from .calendar_planner import enrich_answer, preferences, calendar_snapshot, ZONE
+from .chat_turn import conversation_state, handle_chat_turn
 COACH_LOCK = threading.Lock()
 
 
@@ -63,7 +64,27 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/workspace':
             ai_configured = bool(importlib.util.find_spec('agents') and importlib.util.find_spec('dotenv') and
                                  (ENV_FILE.exists() or (os.getenv('NRP_API_KEY') and os.getenv('NRP_BASE_URL'))))
-            self.send_content(200, {'data': example_week(), 'ai_configured': ai_configured})
+            self.send_content(200, {'data': load_assignments(DEMO_ASSIGNMENTS_FOLDER), 'ai_configured': ai_configured})
+            return
+        if path == '/api/calendar':
+            # Display the same read-only source the planner uses. No scheduling
+            # or Google writes occur here; personal mode is requested explicitly.
+            query=parse_qs(urlsplit(self.path).query)
+            try:
+                mode=query.get('mode',['demo'])[0]
+                today=date.fromisoformat(query['as_of'][0]) if 'as_of' in query else datetime.now(ZONE).date()
+                snapshot=calendar_snapshot(mode,today)
+                if mode=='personal':
+                    from .calendar_sync import refresh_status
+                    snapshot.update(refresh_status())
+                if 'error' not in snapshot:
+                    now=datetime.fromisoformat(snapshot['simulated_now']) if mode=='demo' else datetime.now(ZONE)
+                    snapshot['stale']=mode=='personal' and (now-datetime.fromisoformat(snapshot['synced_at'])>timedelta(hours=24) or now>=datetime.fromisoformat(snapshot['coverage_end']))
+                    if snapshot['stale']:
+                        snapshot['events']=[]
+                self.send_content(200,snapshot)
+            except (ValueError,KeyError,TypeError):
+                self.send_content(400,{'error':'Choose a valid calendar mode and ISO date.'})
             return
         if path in ('/api/assignments', '/api/assignments-relative'):
             data = load_assignments(self.server.syllabus_folder, relative_dates=path.endswith('-relative'))
@@ -72,6 +93,7 @@ class Handler(BaseHTTPRequestHandler):
         files = {
             '/': ('index.html', 'text/html; charset=utf-8'),
             '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+            '/dashboard.js': ('dashboard.js', 'text/javascript; charset=utf-8'),
             '/styles.css': ('styles.css', 'text/css; charset=utf-8'),
             '/favicon.svg': ('favicon.svg', 'image/svg+xml'),
         }
@@ -104,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     refreshed = refresh_calendar()
                 except ValueError as exc:
-                    self.send_content(400, {'error': str(exc)})
+                    self.send_content(400, {'error': str(exc)+' The previous snapshot was kept. Manual availability and Use Demo Calendar are still available.'})
                 except Exception:
                     self.send_content(503, {'error': 'Google refresh failed. Check your read-only access token. The previous snapshot was kept.'})
                 else:
@@ -117,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
                 as_of = body.get('as_of')
                 if as_of is not None and not isinstance(as_of, str):
                     raise ValueError('Conversation date must be an ISO date.')
-                data = example_week(as_of) if source == 'demo' else load_assignments(self.server.syllabus_folder, as_of, relative_dates=source == 'syllabi-relative')
+                data = load_assignments(DEMO_ASSIGNMENTS_FOLDER, as_of) if source == 'demo' else load_assignments(self.server.syllabus_folder, as_of, relative_dates=source == 'syllabi-relative')
                 message = body.get('message')
                 if not isinstance(message,str) or not message.strip() or len(message)>2000:
                     raise ValueError('Ask a question of 1–2000 characters.')
@@ -127,25 +149,33 @@ class Handler(BaseHTTPRequestHandler):
                 prefs = preferences(body.get('preferences'))
                 if urlsplit(self.path).path == '/api/chat':
                     mode=body.get('calendar_mode','demo')
-                    if mode not in ('demo','personal'):
-                        raise ValueError('Choose demo or personal calendar mode.')
-                    history=body.get('history',[])
-                    context=body.get('context',{})
-                    if not isinstance(context,dict) or not isinstance(history,list) or len(history)>12 or any(not isinstance(h,dict) or h.get('role') not in ('user','assistant') or not isinstance(h.get('content'),str) or len(h['content'])>2000 for h in history):
-                        raise ValueError('Invalid conversation history.')
+                    if mode not in ('demo','personal','manual'):
+                        raise ValueError('Choose demo, personal or manual calendar mode.')
+                    sends_state = 'conversation' in body
+                    legacy_context = body.get('context', {})
+                    supplied = body['conversation'] if sends_state else {
+                        'context': {'minutes': previous} if legacy_context == {} else legacy_context,
+                        'active_plan_context': body.get('active_plan_context', {}),
+                        'history': body.get('history', []),
+                    }
+                    conversation = conversation_state(supplied)
                     if 'error' in data:
                         raise ValueError(data['error'])
                     if not COACH_LOCK.acquire(blocking=False):
                         self.send_content(429, {'error':'An AI request is already running. Please wait for it to finish.'})
                         return
                     try:
-                        result=asyncio.run(run_ai_chat(dict(message=message,data=data,calendar_mode=mode,preferences=prefs,history=history,context=context or {'minutes':previous})))
-                    except Exception as exc:
-                        self.send_content(503, {'error':'The AI could not answer. Check the NRP connection and model access, then retry. No automatic template answer was substituted.', 'engine':'ai_unavailable'})
+                        result = asyncio.run(handle_chat_turn(message, data, mode, prefs, conversation))
+                    except Exception:
+                        failure = {'error': 'The AI could not answer. Check the NRP connection and model access, then retry. No automatic template answer was substituted.', 'engine': 'ai_unavailable'}
+                        if sends_state:
+                            failure['conversation'] = conversation
+                        self.send_content(503, failure)
                     else:
-                        result.update(source=source,as_of=data.get('today'),warnings=data.get('warnings',[]))
-                        result.setdefault('assignment_snapshot',data)
-                        self.send_content(200,result)
+                        result['source'] = source
+                        if sends_state:
+                            result['conversation'] = conversation
+                        self.send_content(200, result)
                     finally:
                         COACH_LOCK.release()
                     return
@@ -167,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
             as_of = body.get('as_of')
             if as_of is not None and not isinstance(as_of, str):
                 raise ValueError('Conversation date must be an ISO date.')
-            data = example_week(as_of) if source == 'demo' else load_assignments(self.server.syllabus_folder, as_of, relative_dates=source == 'syllabi-relative')
+            data = load_assignments(DEMO_ASSIGNMENTS_FOLDER, as_of) if source == 'demo' else load_assignments(self.server.syllabus_folder, as_of, relative_dates=source == 'syllabi-relative')
             plan = make_plan(data, body.get('minutes'), completed)
             if urlsplit(self.path).path == '/api/coach' and body.get('calendar_mode') is not None:
                 enriched = enrich_answer(dict(plan=plan, minutes=body.get('minutes'), kind='plan'), data, body['calendar_mode'], body.get('preferences'), message=request)

@@ -86,3 +86,52 @@ class CalendarPlannerTests(TestCase):
     def test_demo_is_independent_of_private_calendar(self):
         with patch('pathlib.Path.read_text',side_effect=AssertionError('must not read personal data')):
             self.assertEqual(calendar_snapshot('demo',self.now.date())['events'][0]['title'],'Morning class')
+
+    def test_demo_week_rolls_forward_and_uses_same_free_window_logic(self):
+        for day in ('2026-11-17','2027-02-28'):
+            cal=calendar_snapshot('demo',datetime.fromisoformat(day).date())
+            now=datetime.fromisoformat(cal['simulated_now'])
+            self.assertEqual(now.date().isoformat(),day)
+            self.assertTrue(any('appointment' in e['title'] for e in cal['events']))
+            self.assertGreaterEqual(len({e['start'][:10] for e in cal['events']}),7)
+            windows=free_windows(cal,preferences(),now)
+            self.assertGreaterEqual(sum(a.date()==now.date() for a,b in windows),2)
+            self.assertFalse(any(a.date().isoformat()==cal['busy_day'] for a,b in windows))
+            self.assertTrue(any(a.date().isoformat()>cal['busy_day'] for a,b in windows))
+
+    def test_manual_plan_has_clock_times_and_no_claim_of_google_checks(self):
+        from taskpilot.ai_chat import prepare_plan
+        day=(datetime.now(ZONE)+timedelta(days=1)).date().isoformat()
+        data=example_week(day)
+        intent=dict(action='plan',minutes=60,day=day,not_before=datetime.fromisoformat(day).replace(hour=18,tzinfo=ZONE).isoformat())
+        result=prepare_plan(intent,data,'manual',{})
+        self.assertTrue(result['plan']['blocks'])
+        self.assertLessEqual(result['plan']['elapsed_minutes'],60)
+        self.assertIn('not been checked',result['calendar']['explanation'])
+        self.assertEqual(result['calendar']['mode'],'manual')
+        self.assertTrue(result['plan']['blocks'][0]['start'].startswith(day+'T18:00'))
+
+    def test_invalid_personal_snapshot_is_an_error_instead_of_a_crash(self):
+        with patch('pathlib.Path.read_text',return_value='{"events": []}'):
+            self.assertIn('error',calendar_snapshot('personal'))
+
+    def test_busy_demo_day_requires_a_different_day_and_respects_deadlines(self):
+        from taskpilot.ai_chat import prepare_plan
+        busy=self.cal['busy_day']
+        intent=dict(action='plan',minutes=120,day=busy)
+        result=prepare_plan(intent,self.data,'demo',{})
+        blocked=result['plan']
+        self.assertEqual(result['calendar']['availability_status'],'no_opening')
+        self.assertTrue(result['calendar']['next_opening']['start'].startswith('2026-11-19T08:00'))
+        self.assertIn('no work is scheduled',result['calendar']['explanation'])
+        self.assertEqual(blocked['blocks'],[])
+        self.assertEqual(blocked['unused_minutes'],120)
+        next_day=(datetime.fromisoformat(busy)+timedelta(days=1)).date().isoformat()
+        moved=prepare_plan({**intent,'day':next_day},self.data,'demo',{})['plan']
+        self.assertTrue(moved['blocks'])
+        self.assertLessEqual(moved['elapsed_minutes'],120)
+        for block in moved['blocks']:
+            self.assertTrue(block['start'].startswith(next_day))
+            source=next(t for t in self.data['assignments'] if t['id']==block['task_id'])
+            self.assertLessEqual(datetime.fromisoformat(block['end']),datetime.fromisoformat(source['due_at']))
+        self.assertTrue(any(t['task']=='Reading response' for t in moved['unfinished']))

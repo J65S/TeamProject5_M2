@@ -62,7 +62,7 @@ async def execute(case,run_dir,limit):
             initial=await command(common+['--request',PROMPTS['TC01']],run_dir/'TC08_initial.json')
             previous=initial.get('result') or {}
             # Exercise an actual follow-up with the previous AI context and history, not a new isolated prompt.
-            payload=dict(message=PROMPTS[case],data=previous.get('assignment_snapshot') or data,calendar_mode='demo',preferences={},context=previous.get('context') or {},history=[dict(role='user',content=PROMPTS['TC01']),dict(role='assistant',content=previous.get('answer',''))])
+            payload=dict(message=PROMPTS[case],data=previous.get('assignment_snapshot') or data,calendar_mode='demo',preferences={},context=previous.get('context') or {},active_plan_context=previous.get('context') or {} if previous.get('plan') else {},history=[dict(role='user',content=PROMPTS['TC01']),dict(role='assistant',content=previous.get('answer',''))])
             if 'assignment_snapshot' not in previous:
                 for t in payload['data'].get('assignments',[]):
                     if t['id'] in completed: t.update(status='completed',estimated_minutes=0)
@@ -80,15 +80,10 @@ async def main():
     run_dir=args.run_dir.resolve()
     if run_dir.exists() and any(run_dir.iterdir()): raise SystemExit('Choose a new empty run directory; evidence will not be overwritten.')
     run_dir.mkdir(parents=True,exist_ok=True)
-    retrieval=ROOT/'evaluation/fixtures/retrieval';retrieval.mkdir(exist_ok=True)
-    for path in (ROOT/'evaluation/fixtures/m3_original').glob('*.txt'):
-        (retrieval/path.name).write_bytes(path.read_bytes())
-    with (retrieval/'software_engineering.txt').open('a') as f:
-        f.write('\n\nTask: Prepare TaskPilot poster\nDue: 2026-11-15\nEstimated hours: 2\n')
     files={}
-    for folder in ('taskpilot','evaluation/fixtures'):
+    for folder in ('taskpilot','evaluation/fixtures','data'):
         for p in sorted((ROOT/folder).rglob('*')):
-            if p.is_file() and p.suffix in ('.py','.txt'):
+            if p.is_file() and p.suffix in ('.py','.txt','.json'):
                 files[str(p.relative_to(ROOT))]=hashlib.sha256(p.read_bytes()).hexdigest()
     metadata=dict(run_date=datetime.now(ZoneInfo('America/New_York')).isoformat(),as_of=AS_OF,fixture_git_revision='30461f1',application_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),working_tree_modified=True,model='gpt-oss unless NRP_MODEL override (actual returned model recorded)',calendar='fictional demo at 09:30 Eastern',concurrency=2,scoring='Manual against M3 case criteria; first execution only; no selective reruns',source_sha256=files)
     (run_dir/'manifest.json').write_text(json.dumps(metadata,indent=2)+'\n')
