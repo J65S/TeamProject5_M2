@@ -1,6 +1,16 @@
-# TeamProject5_M4 — Student Workload Tracker
+# TaskPilot — Student Workload Tracker
 
-A command-line assistant that turns syllabus assignments and a student's time budget into a study session. Two agents analyze assignments through MCP and coach the student using a plan whose time allocations are computed in Python.
+A local browser dashboard and terminal assistant that turns syllabus assignments and a student's time budget into a study session. Two agents analyze assignments through MCP and coach the student using a plan whose time allocations are computed in Python.
+
+## Quick start
+
+Run these commands from the project root. Try the offline planner without model credentials or dependencies.
+
+```bash
+python3 agent.py --offline --request "I have 90 minutes"
+```
+
+For the browser dashboard and AI chat, follow [Setup and run](#setup-and-run).
 
 ## What works
 
@@ -210,9 +220,9 @@ For plans and clarification, the advisor returns its explanation; the scheduler 
 python3 -m unittest discover -s tests -v
 ```
 
-128 local tests pass across planning, conversational questions, and the HTTP boundary. The scheduling-restoration checks additionally exercised the real CLI/NRP/MCP path with normal and typo requests, then reduced time, tomorrow, completion, and a deadline-capacity shortfall. The first live attempt exposed a redundant model-ID failure on completion; that evidence is retained. The second run completed all six scheduling checks. These are targeted checks, not a replacement ten-case score. See [local regression results](evaluation/local_regression_results.md).
+At the November 17 checkpoint, 128 local tests passed across planning, conversational questions, and the HTTP boundary. The scheduling-restoration checks additionally exercised the real CLI/NRP/MCP path with normal and typo requests, then reduced time, tomorrow, completion, and a deadline-capacity shortfall. The first live attempt exposed a redundant model-ID failure on completion; that evidence is retained. The second run completed all six scheduling checks. These are targeted checks, not a replacement ten-case score. See [local regression results](evaluation/local_regression_results.md).
 
-These checks are **not a replacement for the ten committed M3 evaluation cases**. The [second full live run](evaluation/results_run2.md) passed **7/10 (70%)**, compared with **3/10 (30%)** in the [preserved first run](evaluation/results.md): a combined improvement of **40 percentage points**. TC01, TC03 and TC08 still fail because AI narration conflicts with the checked plan or adds preparation/continuation work. The 9/10 readiness threshold is not met. Individual change effects were not isolated; advisor reasoning settings also changed with the implementation. All ten inputs, expected/actual outputs and judgments are in [the rerun CSV](evaluation/results_run2.csv). Five external-user sessions are still needed.
+These checks are **not a replacement for the ten committed M3 evaluation cases**. The [second full live run](evaluation/results_run2.md) passed **7/10 (70%)**, compared with **3/10 (30%)** in the [preserved first run](evaluation/results.md): a combined improvement of **40 percentage points**. TC01, TC03 and TC08 failed in that run because AI narration conflicted with the checked plan or added preparation or continuation work. That checkpoint fell below the 9/10 readiness threshold. Individual change effects were not isolated; advisor reasoning settings also changed with the implementation. All ten inputs, expected/actual outputs and judgments are in [the rerun CSV](evaluation/results_run2.csv). In one documented external interview, the participant completed all five scenarios independently and requested larger text. They rated realism and prioritization 5/5 and ease of understanding, schedule clarity, and trust 4/5. The five-session evidence set remains unconfirmed.
 
 The current two-agent browser path completed a live NRP/MCP demo-mode smoke test; that single run does not establish general reliability. Offline CLI behavior, scheduling constraints, Python compilation, and HTTP handlers have been checked. The frontend has been visually reviewed in Chrome; assignment loading, a generated plan, and unavailable-coaching recovery were observed. The current chat flow was checked in Chrome for clarification, a one-hour answer, a two-hour update, zero availability, and reset. Narrow-screen layouts and transcript downloads have not been interactively browser-verified. The current Git remote still references the M2 repository; this README title does not rename or publish the repository.
 
@@ -223,7 +233,7 @@ The current two-agent browser path completed a live NRP/MCP demo-mode smoke test
 - **TC08** checks the complete replacement plan against the latest budget. The live revision from four hours to two used 110 minutes of focus and 10 minutes of breaks.
 - **TC04** now displays the grounded availability question when a student requests a plan without providing a duration.
 
-The final live run passed **10/10** against the original case criteria, compared with **7/10** in the preserved November 17 M4 rerun. TC07 retained a secondary, unchecked claim about fitting the poster into a two-hour window. The report records it alongside the retrieved assignment evidence. [Evaluation and case notes](evaluation/results_schedule_fixes.md) · [Expected and actual outputs](evaluation/results_schedule_fixes.csv)
+The final live run passed **10/10** against the original case criteria and met the **9/10** evaluation threshold, compared with **7/10** in the preserved November 17 M4 rerun. TC07 retained a secondary, unchecked claim about fitting the poster into a two-hour window. The report records it alongside the retrieved assignment evidence. [Evaluation and case notes](evaluation/results_schedule_fixes.md) · [Expected and actual outputs](evaluation/results_schedule_fixes.csv)
 
 ## CHANGES Since M3
 
@@ -256,7 +266,7 @@ The final live run passed **10/10** against the original case criteria, compared
 | Lazy-load model dependencies and configure credentials at runtime | Support credential-free offline use and testing | Offline execution works without installed SDK packages; M3-suite improvement not measured |
 
 The pre-dashboard checkpoint uses branch `taskpilot-m4-7of10` and tag `taskpilot-m4-7of10-checkpoint` in the existing repository. It preserves the current scheduling implementation, dashboard and observed 7/10 evaluation, including the three failures. Evaluation manifests retain their original execution-time commit and uncommitted-state records. Real contributors should review and commit their own work after M3; do not manufacture authorship.
-Earlier rows record checks available at the time of each change, not independent measurements of its effect. The preserved first live run is the current ten-case result. Only a fresh comparable evaluation can establish the combined improvement.
+Earlier rows record checks available at the time of each change, not independent measurements of its effect. See the November 30 schedule fixes above for the latest ten-case result.
 
 ## Earlier M3 changes since M2
 
@@ -267,5 +277,5 @@ M3 introduced two sequential agents and an explicit handoff, semester syllabus f
 - Deadline-first allocation respects study hours, buffers, breaks, dependency status and split rules; it does not model student energy or guarantee optimal prioritization.
 - The chat does not persist completed work, partial progress, or conversation history across reloads. The CLI accepts completion IDs for one run. Calendar planning is limited to the known snapshot coverage, recorded exact deadlines where supplied, and source-reported progress.
 - All unfinished estimates remain full estimates unless a task is marked complete; partial progress is not persisted.
-- Five external-user sessions and the original M3 suite must still establish usefulness and justify the proceed/pivot/scope-down decision.
+- Complete the five-session external interview evidence set to inform the proceed/pivot/scope-down decision.
 - See [M4 preparation requirements](docs/M4_READINESS.md) before preparing the final PDF.
