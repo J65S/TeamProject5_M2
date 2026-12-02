@@ -129,7 +129,11 @@ async function sendQuestion(message) {
       // mode, where the full conversation is deliberately collapsed.
       showBoardNotice(result.answer);
     }
-    const body = assistantMessage(result.chat_reply, result.engine === 'ai_cached_confirmation' ? 'AI · plan confirmation' : `AI · ${result.model || 'two agents'}`);
+    const label = {
+      ai_cached_confirmation: 'AI · plan confirmation',
+      verified_plan_summary: 'Plan summary',
+    }[result.engine] || `AI · ${result.model || 'two agents'}`;
+    const body = assistantMessage(result.chat_reply, label);
     if (result.plan || result.calendar) {
       const details = node('details','plan-details'); details.append(node('summary','', 'View study blocks & calendar details'));
       renderPlan(details, result); renderCalendarDetails(details, result); body.append(details);
