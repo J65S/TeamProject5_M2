@@ -63,10 +63,40 @@ class TerminalChatTests(TestCase):
         self.assertIn('analyst stage',err)
         self.assertIn('No template answer',err)
 
+    def test_remaining_work_uses_latest_plan_without_another_ai_request(self):
+        original = self.reply('Two-hour plan.', {'minutes': 120})
+        original['plan'] = {'blocks': [], 'available_minutes': 120, 'unfinished': [
+            {'task_id': 'demo-2', 'remaining_minutes': 25},
+        ]}
+        revised = self.reply('Four-hour plan.', {'minutes': 240})
+        revised['plan'] = {'blocks': [], 'available_minutes': 240, 'unfinished': [
+            {'task_id': 'demo-3', 'remaining_minutes': 45},
+        ]}
+        _, out, _, mock = self.run_main([], [original, revised], [
+            'I have two hours today', 'I now have four hours',
+            'Whats left after this session', 'what tasks do i haev left after this', '/quit',
+        ])
+        self.assertEqual(mock.await_count, 2)
+        self.assertEqual(out.count('Project outline (45 minutes)'), 2)
+        self.assertNotIn('Graph traversal practice (25 minutes)', out)
+
     def test_structured_result_is_ai_result(self):
         _,out,_,_=self.run_main(['--request','help','--json'],[self.reply()])
         import json
         self.assertEqual(json.loads(out)['engine'],'two_agent_ai')
+
+    def test_inventory_uses_one_line_per_assignment_and_friendly_deadlines(self):
+        reply = self.reply('Raw inventory.', {'request_kind': 'inventory'})
+        reply['answer_facts'] = {'inventory': [
+            {'task': 'Reading response', 'course': 'English Composition',
+             'due': '2026-12-08T17:00:00-05:00', 'estimated_minutes': 45},
+            {'task': 'Project outline', 'course': 'Software Engineering',
+             'due': '2026-12-09', 'estimated_minutes': 120},
+        ]}
+        _, out, _, _ = self.run_main(['--request', 'List my assignments'], [reply])
+        self.assertIn('Due Dec 8 at 5:00 PM ET · 45 minutes\n', out)
+        self.assertIn('Due Dec 9 · 2 hours', out)
+        self.assertNotIn('Raw inventory.', out)
 
     def test_diagnostic_excludes_exception_body(self):
         error=safe_error(ValueError('secret private provider request'),'answer validation')

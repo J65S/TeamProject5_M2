@@ -4,6 +4,24 @@ from .calendar_planner import ZONE
 from .workload import format_duration
 
 
+def inventory_reply(inventory):
+    if not inventory:
+        return 'You have no open assignments in this list.'
+    heading = 'You have 1 open assignment.' if len(inventory) == 1 else f'You have {len(inventory)} open assignments.'
+    lines = [heading, '']
+    for item in inventory:
+        due = datetime.fromisoformat(item['due'])
+        if due.tzinfo is not None:
+            due = due.astimezone(ZONE)
+        deadline = f'{due:%b} {due.day}'
+        if due.tzinfo is not None:
+            clock = due.strftime('%I:%M %p').lstrip('0')
+            deadline += f' at {clock} ET'
+        estimate = format_duration(item['estimated_minutes'])
+        lines.append(f"• {item['task']} ({item['course']}) · Due {deadline} · {estimate}")
+    return '\n'.join(lines)
+
+
 class ReplyValidationError(ValueError):
     def __init__(self, code, detail):
         super().__init__(detail)

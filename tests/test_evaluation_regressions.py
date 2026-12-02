@@ -145,6 +145,17 @@ class EvaluationRegressions(unittest.TestCase):
         self.assertFalse(intent['after_last_event'])
         self.assertLessEqual(verified['plan']['elapsed_minutes'],120)
 
+    def test_budget_revision_with_misspelled_minutes_after_inventory(self):
+        initial = self.intent('I have 4 hours today.')
+        inventory = self.intent('What tasks do I have left?', context=initial)
+        intent, verified = self.plan(
+            'wait plans changed and i only have 45 mninutes now',
+            context=inventory, active_plan_context=initial,
+        )
+        self.assertEqual(intent['minutes'], 45)
+        self.assertEqual(verified['plan']['available_minutes'], 45)
+        self.assertLessEqual(verified['plan']['elapsed_minutes'], 45)
+
     def test_tc09_total_and_remaining_are_computed_not_guessed(self):
         intent, verified = self.plan('I have 1 hour today. Can I finish all my upcoming assignments?')
         facts = answer_facts(intent, self.data, verified)

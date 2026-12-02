@@ -14,7 +14,9 @@ from .workload import completed_ids, deadline_at, format_duration, parse_minutes
 
 def request_text(message):
     """Normalize common typing slips for routing; retain the original request."""
-    aliases={'haev':'have','hvae':'have','havve':'have','hourz':'hours','tommorrow':'tomorrow'}
+    aliases={'haev':'have','hvae':'have','havve':'have','hourz':'hours','tommorrow':'tomorrow',
+             'mninute':'minute','mninutes':'minutes','miunte':'minute','miuntes':'minutes',
+             'minut':'minute','minuts':'minutes'}
     return re.sub(r'\b(?:'+ '|'.join(aliases)+r')\b',lambda m:aliases[m[0].lower()],message,flags=re.I)
 
 
